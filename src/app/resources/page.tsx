@@ -21,8 +21,8 @@ export default async function AllListings() {
     <ReadingFrame>
       <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">All listings and sources</h1>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        {rows.length} published listings. “Verified” means an automated check found the contact details or the
-        organization’s own website. It is not an endorsement. Confirm details before you rely on them. In an
+        {rows.length} published listings. Contact details were checked against a source, mostly by an automated
+        check and a few by hand. That is not an endorsement. Confirm details before you rely on them. In an
         emergency, call 911. For a mental health crisis, call or text 988.
       </p>
       <nav aria-label="Categories" className="mt-6">
