@@ -395,7 +395,7 @@ function QrHero() {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.7, delay: 1.7 }}
         aria-label="Scroll to how it works"
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 text-muted-foreground transition-colors hover:text-primary"
+        className="relative mt-4 inline-flex size-8 items-center justify-center text-muted-foreground transition-colors hover:text-primary"
       >
         <ArrowDown className="size-5 animate-bounce" />
       </motion.button>
