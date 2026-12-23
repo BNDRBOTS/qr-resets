@@ -193,7 +193,8 @@ export function ResourceDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="bndr-resource-detail max-h-[88vh] gap-0 overflow-hidden p-0 sm:max-w-2xl"
+        aria-describedby={undefined}
+        className="bndr-resource-detail max-h-[88vh] grid-cols-[minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-2xl"
         style={{
           background: "var(--popover)",
           backdropFilter: "none",
@@ -210,7 +211,7 @@ export function ResourceDetailDialog({
                 {r.acronym}
               </Badge>
             ) : null}
-            <Badge variant="outline" className="text-muted-foreground">
+            <Badge variant="outline" className="h-auto max-w-full shrink whitespace-normal text-muted-foreground">
               {CATEGORY_NAME[r.category] ?? r.category}
             </Badge>
             {r.subcategory ? (

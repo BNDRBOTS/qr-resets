@@ -126,7 +126,7 @@ export function SearchAutocomplete({
   return (
     <div className="relative">
       <Search
-        className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute left-4 top-1/2 z-10 size-5 -translate-y-1/2 text-muted-foreground"
         aria-hidden
       />
       <Input
@@ -146,7 +146,7 @@ export function SearchAutocomplete({
         aria-controls="search-suggestions"
         role="combobox"
         aria-autocomplete="list"
-        className="bndr-search bndr-search-shadow h-14 rounded-full border-border bg-card/60 pl-12 pr-12 text-base backdrop-blur-xl transition-all duration-300 placeholder:text-muted-foreground focus:border-primary/50 focus:bg-card/80 focus:shadow-[var(--shadow-accent-strong)]"
+        className="bndr-search bndr-search-shadow [&::-webkit-search-cancel-button]:appearance-none h-14 rounded-full border-border bg-card/60 pl-12 pr-12 text-base backdrop-blur-xl transition-all duration-300 placeholder:text-muted-foreground focus:border-primary/50 focus:bg-card/80 focus:shadow-[var(--shadow-accent-strong)]"
       />
       {/* Clear button — one-click reset when there's a query */}
       {query.trim().length > 0 ? (
@@ -234,7 +234,7 @@ export function SearchAutocomplete({
                       icon={<Folder className="size-4 text-primary" aria-hidden />}
                       title={c.shortName}
                       subtitle={c.name}
-                      meta={`${c.count} resources`}
+                      meta={`${c.count} ${c.count === 1 ? "resource" : "resources"}`}
                       highlighted={safeHighlight === idx}
                       onMouseEnter={() => setHighlighted(idx)}
                       onClick={() => handleSelect(idx)}
