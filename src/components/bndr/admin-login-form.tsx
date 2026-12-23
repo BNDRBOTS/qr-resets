@@ -8,7 +8,6 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,7 +44,6 @@ export function AdminLoginForm({
   callbackUrl: string;
   hasError: boolean;
 }) {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState<"password" | "email" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -78,8 +76,9 @@ export function AdminLoginForm({
       );
 
       if (result.kind === "success") {
-        router.push(result.url);
-        router.refresh();
+        // A full document request (not a client-side route change) guarantees the
+        // new session cookie reaches the proxy and the server-side /admin gate.
+        window.location.assign(callbackUrl);
         return;
       }
 
