@@ -22,7 +22,7 @@ Date of work: 2026-12-23. Working branch: `arena/dbf27fb6-qr-resets`. Incoming h
 ### a) Newest complete, working state
 - **Last state proven working in production: `2a9990a`** (2026-09-09). Its deployment is the most recent with status `success`. The live `/api/health` response has no verifier field, which matches this build and not the Sep-20 code.
 - **Newest code: `2f06c91`.** It is a direct descendant of `e93fa89` and of `2a9990a`, so it contains everything in both. It never deployed successfully.
-- **Restoration base chosen: `2f06c91`** (fast-forward from `e93fa89`), then repair forward. Nothing is reverted.
+- **Restoration base chosen: `2f06c91`** (merged into the working branch from `e93fa89`, commit `a082a2d`), then repair forward. Nothing is reverted.
 
 ### b) How and when it regressed
 
@@ -52,7 +52,7 @@ Method: for every file a side branch changed, each added line was searched for i
 | # | Item | Where it lives | Verdict |
 |---|---|---|---|
 | L1 | Hard navigation after admin sign-in (`window.location.assign`) so the new session cookie reaches the server-side `/admin` gate | `v4` `5f5b7f3` | **LOST → restore** |
-| L2 | Release fix-ups after `e93fa89` (bootstrap-only seed, health decoupling, E2E exit) | `c102694`…`2f06c91` | **Missing from head → fast-forward** |
+| L2 | Release fix-ups after `e93fa89` (bootstrap-only seed, health decoupling, E2E exit) | `c102694`…`2f06c91` | **Missing from head → merged (`a082a2d`)** |
 | L3 | Identity-conflict check on import (`findExistingIdentityConflict`) | `v3`/`v4` | Present, moved into `resource-service.ts`. |
 | L4 | QueryProvider at app level | `v4` | Present in `providers.tsx`. |
 | L5 | Verification review / publish / cleanup controls | `V5` | Present, newer versions with confirmations. |
@@ -76,3 +76,39 @@ Method: for every file a side branch changed, each added line was searched for i
 The incoming head is preserved by the local tag `safety/2026-12-23-incoming-head` (the session allows only one branch, so a tag is used instead of a safety branch). Remote `safety/pre-recovery-20260920-bad-head` also still points to it.
 
 ## Part 2 — Decisions and changes
+
+Written 2026-12-23, after the work. Each change is its own commit with evidence in the message.
+
+| Commit | Change | Decision / tradeoff |
+|---|---|---|
+| `a082a2d` | Merged the Sep-20 release fixes (`c102694..2f06c91`) | Forward merge; nothing reverted |
+| `ed1b844` | Contract tests assert the build gate in the Dockerfile | `af957a0` moved the gate there; same requirement, new location |
+| `7f5b539` | All 4 lint errors fixed, unused code removed | No rule disabled; 10 warnings remain |
+| `9e38e14` | Restored full-page navigation after admin sign-in (lost fix L1) | |
+| `dee2ce3` | Scheduled link-health probes; no anonymous report requests | Daily, `LINK_HEALTH_INTERVAL_HOURS`. Public status dots stay for a signed-in admin only |
+| `23cba16` | Link Audit empty-state layout and wording | |
+| `693aa6f` | Importer names every record the publication gate holds back | Gate unchanged (see open decision) |
+| `634af2c` | Hairlines, borders and divider lines removed through shared tokens | Inputs, focus rings and selected states keep outlines; palette unchanged |
+| `7ba0766` | Mobile detail overflow, hidden search icon, double clear button, plural, dialog warnings | |
+| CI commits | GitHub Actions release gates and Docker boot/restart check; health gate no longer hangs | Deploys nothing |
+
+Branch `865ba7e`, `25c99e9`, `7739bb2`: CI and contract adjustments only, superseded by the above. Not merged.
+Safety: a local tag only (`safety/2026-12-23-incoming-head`), because this session may use one branch. The remote branch `safety/pre-recovery-20260920-bad-head` also holds `e93fa89`.
+
+### Verification
+
+- GitHub Actions run 51216583858: `npm run build` (including the controlled end-to-end test), lint, contract tests, ingestion tests and `verify:release` all succeeded; the Docker image built, passed health, restarted on the same volume and did not re-seed.
+- Browser (Chromium, 1280px and 390px): home, category and search lists, resource detail, crisis panel, menu, admin sign-in and all eight admin tabs. Dark mode spot-checked. **These browser and import checks ran on a local build that used a stand-in SQLite driver** because Prisma engines cannot be downloaded in the sandbox.
+- Import: replacing with the 114-row canonical dataset twice gave identical content the second time apart from timestamps; re-appending existing IDs was rejected.
+
+### Open decision for the owner
+
+Five records have no phone, email or website: NDRN, Brevard County FL Fathers Rights Movement, Colorado Fathers Rights Movement, Trauma, ACEs & DV Center. The first-boot seed publishes them; the importer holds them back. A bulk replace therefore takes the public count from 114 to 109. Either add contact details or decide which rule should win.
+
+### Not done
+
+- Not merged or deployed. Railway health, admin on the deployed site and live link probes are unverified: merging may auto-deploy, and no Railway access is connected.
+- Admin create/edit/delete, site-copy publishing, compare, collections and QR forms were not clicked through in a browser.
+- Import normalization (titles, acronyms, casing, phone display) was not extended beyond existing behaviour.
+- Frontend simplification covered lines and borders only; navigation and one-primary-action-per-view were not redesigned. Cards keep their shadows.
+- No full dead-code or console-logging audit.
