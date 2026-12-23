@@ -1,17 +1,18 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { getSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUrlVerification } from "@/lib/api";
 import type { UrlStatus, UrlVerificationResult } from "@/lib/types";
 
 /**
- * Provides read-only URL-verification status to resource cards + the detail
- * dialog. Fetches the cached verification report once (no re-probing) and
+ * Provides read-only URL-verification status to the detail dialog for a
+ * signed-in admin. Fetches the cached verification report once (no re-probing) and
  * exposes a fast id → status lookup.
  *
  * The verification itself is run from the Admin → Link Audit tab; this context
- * only reads the on-disk cache so the public directory surface stays cheap.
+ * only reads the stored report.
  */
 interface LinkStatusValue {
   /** status for a resource id, or null if not verified / no website */
@@ -33,8 +34,9 @@ const LinkStatusContext = createContext<LinkStatusValue>({
 
 export function LinkStatusProvider({ children }: { children: ReactNode }) {
   const { data } = useQuery({
-    queryKey: ["url-verification"],
-    queryFn: fetchUrlVerification,
+    queryKey: ["url-verification", "public-view"],
+    // Link health is admin-only: anonymous visitors never request the report.
+    queryFn: async () => ((await getSession()) ? fetchUrlVerification() : null),
     // Cache for 10 minutes — verification is an admin action, not real-time.
     staleTime: 10 * 60 * 1000,
   });
