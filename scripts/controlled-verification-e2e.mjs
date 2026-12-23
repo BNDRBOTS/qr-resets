@@ -188,6 +188,8 @@ server = spawn("npm", ["run", "start"], {
   cwd: root,
   env: runtimeEnv,
   stdio: ["ignore", "pipe", "pipe"],
+  // Own process group, so shutdown reaches the real server behind `npm run`.
+  detached: process.platform !== "win32",
 });
 server.stdout.on("data", (chunk) => { stdout = (stdout + String(chunk)).slice(-20000); });
 server.stderr.on("data", (chunk) => { stderr = (stderr + String(chunk)).slice(-20000); });
@@ -297,13 +299,21 @@ try {
     productionDatasetTouched: false,
   }, null, 2));
 } finally {
-  if (server && server.exitCode === null) {
-    server.kill("SIGTERM");
-    await Promise.race([
-      new Promise((resolveExit) => server.once("exit", resolveExit)),
-      new Promise((resolveWait) => setTimeout(resolveWait, 3000)),
-    ]);
-    if (server.exitCode === null) server.kill("SIGKILL");
+  if (server?.pid) {
+    const signalAll = (signal) => {
+      try {
+        if (process.platform === "win32") server.kill(signal);
+        else process.kill(-server.pid, signal);
+        return true;
+      } catch {
+        return false; // nothing left in the group
+      }
+    };
+    signalAll("SIGTERM");
+    for (let waited = 0; waited < 3000 && signalAll(0); waited += 100) {
+      await new Promise((resolveWait) => setTimeout(resolveWait, 100));
+    }
+    signalAll("SIGKILL");
   }
   await rm(dataDir, { recursive: true, force: true });
 }

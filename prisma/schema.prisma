@@ -29,6 +29,8 @@ model Resource {
   priority          Int      @default(0)
   verified          Boolean  @default(false)
   published         Boolean  @default(false)
+  // Admin decision to show a card that has not passed verification.
+  adminOverride     Boolean  @default(false)
   sourceNote        String?
   piipassAt         DateTime? 
   piipassNotes      String?

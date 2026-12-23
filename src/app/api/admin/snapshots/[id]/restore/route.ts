@@ -112,7 +112,13 @@ export async function POST(req: NextRequest, context: RouteContext) {
       // Proof, not a row-count proxy: re-read the restored database state and
       // require count + canonicalized full-row SHA-256 equality before commit.
       const restoredRows = await tx.resource.findMany();
-      const restoredHash = hashSnapshotRows(restoredRows);
+      // Snapshots taken before a column existed restore it to its default; compare
+      // only the columns the snapshot actually recorded.
+      const restoredHash = hashSnapshotRows(
+        rows.some((row) => "adminOverride" in row)
+          ? restoredRows
+          : restoredRows.map(({ adminOverride, ...row }) => (adminOverride ? { ...row, adminOverride } : row)),
+      );
       if (restoredRows.length !== snapshot.rowCount || restored !== snapshot.rowCount) {
         throw new Error(
           `SNAPSHOT_RESTORE_COUNT_MISMATCH expected=${snapshot.rowCount} created=${restored} read=${restoredRows.length}`,

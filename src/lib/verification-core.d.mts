@@ -128,6 +128,10 @@ export declare function deriveRecordIssues(
   record: NormalizedVerifierRecord,
   options?: { egressRestricted?: boolean },
 ): VerificationIssueDraft[];
+export declare function deriveSourceIssues(
+  source: Record<string, unknown> | null | undefined,
+  record: NormalizedVerifierRecord,
+): VerificationIssueDraft[];
 export declare function pickBestWebsite(record: NormalizedVerifierRecord): string;
 export declare function buildCandidateSource(
   record: NormalizedVerifierRecord,

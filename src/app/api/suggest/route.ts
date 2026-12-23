@@ -6,6 +6,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { CATEGORIES, type CategorySlug } from "@/lib/types";
+import { PUBLIC_RESOURCE_WHERE } from "@/lib/public-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
       ? await db.resource.groupBy({
           by: ["category"],
           _count: { _all: true },
-          where: { published: true, category: { in: categories.map((c) => c.slug) } },
+          where: { ...PUBLIC_RESOURCE_WHERE, category: { in: categories.map((c) => c.slug) } },
         })
       : [];
     const countMap = new Map(categoryCounts.map((c) => [c.category, c._count._all]));
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
     }));
 
     const publishedRows = await db.resource.findMany({
-      where: { published: true },
+      where: PUBLIC_RESOURCE_WHERE,
       select: { id: true, name: true, acronym: true, category: true },
       orderBy: { name: "asc" },
     });

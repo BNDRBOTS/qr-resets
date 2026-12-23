@@ -369,7 +369,9 @@ test("all verification admin routes are authenticated and rate limited", () => {
 });
 
 test("publication gate requires a completed supported verifier and publishes atomically", () => {
-  const route = read("src/app/api/admin/verification/results/[id]/publish/route.ts");
+  // The gate lives in one module shared by the button and the automatic publish.
+  assert.match(read("src/app/api/admin/verification/results/[id]/publish/route.ts"), /publishResult\(id, actor[,)]/);
+  const route = read("src/lib/publish-result.ts");
   assert.match(route, /VERIFICATION_INCOMPLETE/);
   assert.match(route, /row\.checkedAt === null/);
   assert.match(route, /row\.run\.status !== "completed"/);

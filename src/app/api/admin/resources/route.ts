@@ -106,7 +106,8 @@ export async function POST(req: NextRequest) {
     const session = await getAdminSession();
     const actor = session?.user?.email;
     if (!actor) return apiError("UNAUTHORIZED", "Authentication required.", 401);
-    const created = await createResourceRecord(parsed.data, actor);
+    // Only the verification checks can mark a card verified.
+    const created = await createResourceRecord({ ...parsed.data, verified: false }, actor);
     // Automatically queue verifier-v4 verification for the new resource; the
     // durable background worker picks it up. Staging failures never block the
     // create itself (the record simply stays unverified until re-queued).

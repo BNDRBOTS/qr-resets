@@ -1,16 +1,15 @@
+import { DocumentRejectedError, ingestDocument, type IngestRecord, type IngestReport } from "@/lib/document-ingest";
 import { checkSpam, normalizeResource } from "@/lib/pii";
 import { validateUrlStructure } from "@/lib/ssrf";
 import type { ResourceInput } from "@/lib/types";
 import { resourceInputSchema, type ResourceInputParsed } from "@/lib/zod-schemas";
 import {
-  ResourceDocumentError,
   canonicalizeResourceCandidate,
   classifyResourceViability,
-  detectResourceFormat,
   findBatchDuplicate,
   gateResourcePublication,
-  parseResourceDocument,
   resourceIdentityKeys,
+  tolerantResourceMapping,
   validateContactCandidates,
 } from "./resource-ingestion-core.mjs";
 
@@ -52,7 +51,7 @@ export interface PreparedResourceCandidate {
 
 export interface SmartPasteResult {
   parsed: Partial<ResourceInput>;
-  format: ResourceInputFormat;
+  format: string;
   viability: ResourceViability;
   issues: string[];
 }
@@ -69,22 +68,29 @@ export class ResourceIngestionError extends Error {
   }
 }
 
-export function detectInputFormat(content: string, filename = ""): ResourceInputFormat {
-  return detectResourceFormat(content, filename) as ResourceInputFormat;
+async function readDocument(content: string): Promise<IngestReport> {
+  try {
+    return await ingestDocument(content);
+  } catch (error) {
+    if (error instanceof DocumentRejectedError) {
+      throw new ResourceIngestionError("UNREADABLE_DOCUMENT", error.message);
+    }
+    throw error;
+  }
 }
 
-export function parseSmartPaste(
-  content: string,
-  requestedFormat?: ResourceInputFormat,
-): SmartPasteResult {
-  const document = parseDocument(content, requestedFormat, false);
-  const original = document.candidates[0];
-  if (!original) {
+export async function parseSmartPaste(content: string): Promise<SmartPasteResult> {
+  const report = await readDocument(content);
+  const record = report.records[0];
+  if (!record) {
     throw new ResourceIngestionError("NO_RESOURCE_CANDIDATES", "No resource record was found.");
   }
+  const original = tolerantResourceMapping(
+    Object.fromEntries(Object.entries(record).filter(([key, value]) => value !== "" && !["raw", "line", "format", "issues"].includes(key))),
+  ) as UnknownRecord;
   const { canonical, signals } = canonicalizeResourceCandidate(original) as CanonicalResult;
   const contacts = validateContactCandidates(canonical) as ContactResult;
-  const issues = [...contacts.issues];
+  const issues = [...contacts.issues, ...record.issues];
   const parsed: Partial<ResourceInput> = {
     ...(contacts.canonical.name ? { name: contacts.canonical.name } : {}),
     ...(contacts.canonical.acronym ? { acronym: contacts.canonical.acronym } : {}),
@@ -119,21 +125,35 @@ export function parseSmartPaste(
 
   return {
     parsed,
-    format: document.format,
+    format: record.format,
     viability: classifyViability(parsed, signals, issues),
     issues,
   };
 }
 
-export function prepareResourceDocument(
-  content: string,
-  requestedFormat?: ResourceInputFormat,
-  filename = "",
-): { format: ResourceInputFormat; resources: PreparedResourceCandidate[] } {
-  const document = parseDocument(content, requestedFormat, true, filename);
+/** Read a whole uploaded document. Every record comes back, good or not. */
+export function prepareResourceDocument(content: string): Promise<IngestReport> {
+  return readDocument(content);
+}
+
+/** The staged, unverified form of one record read from a document. */
+export function toStagedSource(record: IngestRecord, categorySlug: string | null): UnknownRecord {
   return {
-    format: document.format,
-    resources: prepareResourceBatch(document.candidates),
+    name: record.name,
+    acronym: record.acronym,
+    category: categorySlug ?? record.category,
+    subcategory: record.subcategory,
+    description: record.description,
+    phone: record.phone,
+    email: record.email,
+    url: record.website,
+    location: record.address,
+    tags: record.tags,
+    priority: record.priority,
+    source: record.sourceNote,
+    ingestIssues: record.issues,
+    rawText: record.raw,
+    uploadLine: record.line,
   };
 }
 
@@ -265,25 +285,6 @@ function gatePublication(input: {
     value: typeof input,
   ) => { verified: boolean; published: boolean };
   return implementation(input);
-}
-
-function parseDocument(
-  content: string,
-  requestedFormat: ResourceInputFormat | undefined,
-  multiple: boolean,
-  filename = "",
-): { format: ResourceInputFormat; candidates: UnknownRecord[] } {
-  try {
-    return parseResourceDocument(content, requestedFormat, {
-      filename,
-      multiple,
-    }) as { format: ResourceInputFormat; candidates: UnknownRecord[] };
-  } catch (error) {
-    if (error instanceof ResourceDocumentError) {
-      throw new ResourceIngestionError(error.code, error.message);
-    }
-    throw error;
-  }
 }
 
 function classifyViability(

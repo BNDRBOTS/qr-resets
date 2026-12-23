@@ -30,10 +30,11 @@ export const RATE_LIMITS = {
   adminRead: { windowMs: WINDOW_MS, max: 180, namespace: "adminread" },
   resourceMutation: { windowMs: WINDOW_MS, max: 30, namespace: "resmut" },
   smartPaste: { windowMs: WINDOW_MS, max: 10, namespace: "smartpaste" },
+  overrideToggle: { windowMs: WINDOW_MS, max: 600, namespace: "override" },
   cleanup: { windowMs: 15 * 60 * 1000, max: 2, namespace: "cleanup" },
   spamCheck: { windowMs: 15 * 60 * 1000, max: 2, namespace: "spam" },
   urlVerify: { windowMs: 15 * 60 * 1000, max: 1, namespace: "urlverify" },
-  bulkImport: { windowMs: 15 * 60 * 1000, max: 4, namespace: "bulkimport" },
+  bulkImport: { windowMs: 15 * 60 * 1000, max: 30, namespace: "bulkimport" },
   qrRequest: { windowMs: 15 * 60 * 1000, max: 5, namespace: "qrrequest" },
 } as const;
 

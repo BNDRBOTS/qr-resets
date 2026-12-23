@@ -161,6 +161,11 @@ export function ResourceCard({
           <Badge variant="outline" className="bndr-card-category border-primary/25 bg-primary/8 text-[10px] font-semibold text-foreground/85">
             {catName}
           </Badge>
+          {!resource.verified ? (
+            <Badge variant="outline" className="border-amber-500/40 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+              Not verified
+            </Badge>
+          ) : null}
           {resource.acronym ? (
             <Badge variant="secondary" className="bndr-card-acronym bg-secondary/30 font-mono text-[10px] uppercase tracking-wide text-foreground/85">
               {resource.acronym}

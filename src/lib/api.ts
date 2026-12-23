@@ -161,6 +161,10 @@ export interface ResourceImportResult {
   /** Rows that requested publication but are held back by the publication gate. */
   heldUnpublished?: string[];
   wouldStage?: number;
+  records?: Array<{ line: number; name: string; category: string; phone: string; email: string; website: string; issues: string[] }>;
+  unassigned?: Array<{ line: number; text: string }>;
+  duplicates?: Array<{ line: number; name: string; mergedIntoLine: number }>;
+  warnings?: string[];
 }
 
 export async function importResources(payload: unknown): Promise<ResourceImportResult> {

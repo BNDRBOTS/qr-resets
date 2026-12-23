@@ -112,3 +112,26 @@ Five records have no phone, email or website: NDRN, Brevard County FL Fathers Ri
 - Import normalization (titles, acronyms, casing, phone display) was not extended beyond existing behaviour.
 - Frontend simplification covered lines and borders only; navigation and one-primary-action-per-view were not redesigned. Cards keep their shadows.
 - No full dead-code or console-logging audit.
+
+## Part 3: ingestion and verification hardening (2026-12-23)
+
+**Changed**
+- Uploaded and pasted documents are read by `verifier/ingest.py`. Every non-blank line ends up in a record, is structure, or is listed as not used.
+- Uploaded documents are staged for verification; nothing from them is written straight to cards.
+- Public pages show a card only if it passed verification or an admin switched its override on. Crisis hotlines require a real pass.
+- The verifier can reach public network addresses only (`verifier/guarded_run.py`).
+- The dashboard lists overridden cards, hidden cards, failed uploads, unfinished runs and unused lines.
+- The end-to-end harness no longer leaves its server running.
+
+**Tested**
+- 32 parser tests plus a 120,000-document random-layout fuzz run with no lost phone, email or link.
+- Over real HTTP on a local copy: anonymous access refused, internal and metadata addresses blocked, fake phone and email held, oversized and binary input refused, a clean record auto-published and re-verified.
+
+**Limits**
+- A passed check means the site was reachable, the name matched and listed contacts were found on it. It is not a human confirmation.
+- A re-check withdraws the verified mark only when the website is confirmed dead.
+- Existing privacy redaction can still alter description text when a card is created; the original text stays on the verification record.
+- "Replace every resource" accepts only a dashboard backup and trusts its verified flags; it does not re-verify.
+- A single NUL byte causes the whole file to be refused.
+- Sites that block automated visitors or need JavaScript are held for review.
+- The 11 dataset rows not marked verified are now hidden until verified or overridden. `Trauma` and `ACEs & DV Center` look like one name split in two.

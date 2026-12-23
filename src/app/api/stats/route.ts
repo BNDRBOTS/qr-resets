@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { CATEGORIES } from "@/lib/types";
 import { apiError } from "@/lib/require-admin";
+import { PUBLIC_RESOURCE_WHERE } from "@/lib/public-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export interface PublicStats {
 
 export async function GET() {
   try {
-    const pubFilter = { published: true };
+    const pubFilter = PUBLIC_RESOURCE_WHERE;
     const total = await db.resource.count({ where: pubFilter });
     const priorityCount = await db.resource.count({
       where: { ...pubFilter, priority: { gte: 1 } },

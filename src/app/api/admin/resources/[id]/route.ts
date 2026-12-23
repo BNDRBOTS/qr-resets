@@ -15,6 +15,7 @@ import {
   ResourceNotFoundError,
   updateResourceRecord,
 } from "@/lib/resource-service";
+import { verifyExistingResources } from "@/lib/verification-pipeline";
 import { toResourceShape } from "../../../resources/route";
 import { ResourceIngestionError } from "@/lib/resource-ingestion";
 
@@ -65,7 +66,21 @@ export async function PUT(req: NextRequest, { params }: RouteContext) {
     const session = await getAdminSession();
     const actor = session?.user?.email;
     if (!actor) return apiError("UNAUTHORIZED", "Authentication required.", 401);
-    const updated = await updateResourceRecord(id, parsed.data, actor);
+    // Only the verification checks can mark a card verified. Changing what a
+    // visitor would use withdraws the mark and queues a new check.
+    const before = await db.resource.findUnique({ where: { id } });
+    const { verified: _ignored, ...patch } = parsed.data;
+    let updated = await updateResourceRecord(id, patch, actor);
+    const changed = before !== null && (["name", "website", "email", "phoneRaw"] as const).some(
+      (key) => (before[key] ?? "") !== (updated[key] ?? ""),
+    );
+    if (changed) {
+      updated = await db.resource.update({ where: { id }, data: { verified: false } });
+      // The save stands even if the check cannot be queued; the card stays
+      // unverified and therefore listed in the dashboard warnings.
+      await verifyExistingResources({ actor, resourceIds: [id], origin: "resource-edited" })
+        .catch((error) => console.error("[api/admin/resources/:id PUT] could not queue verification", error));
+    }
     return NextResponse.json(toResourceShape(updated));
   } catch (error) {
     if (error instanceof ResourceNotFoundError) {

@@ -231,7 +231,7 @@ test("admin login uses persistent single-admin credentials with Railway bootstra
   assert.match(auth, /isAdminCredentialVersionCurrent\(token\)/);
   assert.match(adminPage, /getServerSession\(authOptions\)/);
   assert.match(adminRoute, /requireAdminRateLimited\(req, RATE_LIMITS\.resourceMutation\)/);
-  assert.match(adminRoute, /createResourceRecord\(parsed\.data, actor\)/);
+  assert.match(adminRoute, /createResourceRecord\(\{ \.\.\.parsed\.data, verified: false \}, actor\)/);
 });
 
 test("category contact coverage remains available internally but is not exposed by public category presentation", () => {
@@ -242,7 +242,8 @@ test("category contact coverage remains available internally but is not exposed 
   const types = read("src/lib/types.ts");
   assert.match(statsRoute, /categoryContactCoverage/);
   assert.match(statsRoute, /db\.resource\.groupBy/);
-  assert.match(statsRoute, /published:\s*true/);
+  assert.match(statsRoute, /pubFilter = PUBLIC_RESOURCE_WHERE/);
+  assert.match(read("src/lib/public-visibility.ts"), /published:\s*true/);
   assert.doesNotMatch(directory, /stats\?\.categoryContactCoverage/);
   assert.doesNotMatch(grid, /categoryContactCoverage|phonePercent|emailPercent|webPercent|Source-backed category/);
   assert.match(types, /categoryContactCoverage:/);

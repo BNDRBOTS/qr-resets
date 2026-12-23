@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { formatPhoneDisplay } from "@/lib/pii";
+import { PUBLIC_RESOURCE_WHERE } from "@/lib/public-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,8 @@ export async function GET() {
   try {
     const candidateRows = await db.resource.findMany({
       where: {
-        published: true,
+        ...PUBLIC_RESOURCE_WHERE,
+        // Crisis numbers require a real pass; the display override does not apply.
         verified: true,
         OR: [
           { phoneNormalized: { not: null } },

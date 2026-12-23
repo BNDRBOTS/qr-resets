@@ -66,6 +66,7 @@ import { AdminCleanup } from "./admin-cleanup";
 import { AdminLinkAudit } from "./admin-link-audit";
 import { AdminBulkImport } from "./admin-bulk-import";
 import { AdminSnapshots } from "./admin-snapshots";
+import { AdminAttention } from "./admin-attention";
 import { AdminVerification } from "./admin-verification";
 import { AdminSiteCopy } from "./admin-site-copy";
 
@@ -414,6 +415,8 @@ export function AdminDashboard() {
             </p>
           </div>
         </div>
+
+        <AdminAttention />
 
         {/* Stats cards */}
         <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">

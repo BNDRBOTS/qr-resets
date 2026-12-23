@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:contracts": "node --no-warnings --experimental-strip-types --test tests/*.test.mjs",
-    "test:ingestion": "node --test tests/resource-ingestion.spec.mjs",
+    "test:ingestion": "python3 -m unittest tests/test_ingest.py && node --test tests/resource-ingestion.spec.mjs",
     "postinstall": "node scripts/prisma-command.mjs generate",
     "db:generate": "node scripts/prisma-command.mjs generate",
     "db:deploy": "STORAGE_BACKEND=postgres node scripts/prisma-command.mjs deploy",

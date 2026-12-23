@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { apiError } from "@/lib/require-admin";
 import { toResourceShape } from "../route";
+import { isPubliclyVisible } from "@/lib/public-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET(
   try {
     const { id } = await params;
     const row = await db.resource.findUnique({ where: { id } });
-    if (!row?.published) {
+    if (!row || !isPubliclyVisible(row)) {
       return apiError("NOT_FOUND", "Resource not found.", 404);
     }
     return NextResponse.json(toResourceShape(row));

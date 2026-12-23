@@ -1,16 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  ResourceDocumentError,
   canonicalizeResourceCandidate,
   classifyResourceViability,
   findBatchDuplicate,
   gateResourcePublication,
-  parseResourceDocument,
   resourceIdentityKeys,
   tolerantResourceMapping,
   validateContactCandidates,
 } from "../src/lib/resource-ingestion-core.mjs";
+import { spawnSync } from "node:child_process";
+
+// Documents are read by the Python reader; these check its output through the
+// same field mapping and validators the application applies.
+function read(content) {
+  const result = spawnSync("python3", ["verifier/ingest.py"], { input: content, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
 
 const expected = {
   name: "Arizona Victim Help",
@@ -28,9 +35,13 @@ const documents = {
 
 for (const [format, content] of Object.entries(documents)) {
   test(`${format} parser converges on the Resource fields`, () => {
-    const document = parseResourceDocument(content, format, { multiple: true });
-    assert.equal(document.candidates.length, 1);
-    const { canonical } = canonicalizeResourceCandidate(document.candidates[0]);
+    const document = read(content);
+    assert.equal(document.records.length, 1);
+    assert.deepEqual(document.unassigned, []);
+    const mapped = tolerantResourceMapping(
+      Object.fromEntries(Object.entries(document.records[0]).filter(([key, value]) => value !== "" && key !== "raw" && key !== "issues")),
+    );
+    const { canonical } = canonicalizeResourceCandidate(mapped);
     const validated = validateContactCandidates(canonical);
     assert.deepEqual(
       {
@@ -46,15 +57,14 @@ for (const [format, content] of Object.entries(documents)) {
   });
 }
 
-test("malformed structured inputs stop before candidates exist", () => {
-  assert.throws(
-    () => parseResourceDocument('{"resources":[', "json", { multiple: true }),
-    (error) => error instanceof ResourceDocumentError && error.code === "MALFORMED_JSON",
-  );
-  assert.throws(
-    () => parseResourceDocument("<resources><resource>", "xml", { multiple: true }),
-    (error) => error instanceof ResourceDocumentError && error.code === "NO_RESOURCE_CANDIDATES",
-  );
+test("malformed structured inputs are kept and can never pass as clean", () => {
+  const json = read('{"resources":[');
+  assert.equal(json.ok, true);
+  assert.equal(json.records.length, 0);
+  assert.equal(json.unassigned.length, 1);
+  const xml = read("<resources><resource>");
+  assert.equal(xml.records.length, 0);
+  assert.equal(xml.unassigned.length, 1);
 });
 
 test("dedupe requires an exact name plus contact identity and never name alone", () => {

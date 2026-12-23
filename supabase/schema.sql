@@ -510,3 +510,5 @@ CREATE TABLE "SiteCopyRevision" (
 );
 CREATE INDEX "SiteCopyRevision_status_createdAt_idx" ON "SiteCopyRevision"("status", "createdAt");
 CREATE INDEX "SiteCopyRevision_publishedAt_idx" ON "SiteCopyRevision"("publishedAt");
+
+ALTER TABLE "Resource" ADD COLUMN "adminOverride" BOOLEAN NOT NULL DEFAULT false;

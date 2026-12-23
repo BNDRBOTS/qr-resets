@@ -11,6 +11,7 @@ import { paginateResources } from "@/lib/resource-pagination";
 import { apiError } from "@/lib/require-admin";
 import { searchParamsSchema } from "@/lib/zod-schemas";
 import type { CategorySlug, SearchResult } from "@/lib/types";
+import { PUBLIC_RESOURCE_WHERE } from "@/lib/public-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +101,7 @@ export async function GET(req: NextRequest) {
     }
 
     const { q, category, priorityOnly, limit, offset } = parsed.data;
-    const where: Prisma.ResourceWhereInput = { published: true };
+    const where: Prisma.ResourceWhereInput = { ...PUBLIC_RESOURCE_WHERE };
 
     if (category && category !== "all") where.category = category;
     if (priorityOnly) where.priority = { gte: 1 };

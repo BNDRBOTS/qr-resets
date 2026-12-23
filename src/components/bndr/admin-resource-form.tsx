@@ -341,16 +341,9 @@ export function AdminResourceForm({ editing, onDone }: AdminResourceFormProps) {
               Priority
             </Label>
           </div>
-          <div className="flex items-center gap-2">
-            <Switch
-              id="verified"
-              checked={form.verified ?? false}
-              onCheckedChange={(v) => set("verified", v)}
-            />
-            <Label htmlFor="verified" className="cursor-pointer">
-              Verified against source
-            </Label>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            {form.verified ? "Passed verification" : "Not verified yet. Saving queues a check; only verified cards are public unless overridden."}
+          </p>
           <div className="flex items-center gap-2">
             <Switch
               id="published"

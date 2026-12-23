@@ -8,7 +8,6 @@ import { RATE_LIMITS } from "@/lib/rate-limit";
 import {
   parseSmartPaste,
   ResourceIngestionError,
-  type ResourceInputFormat,
 } from "@/lib/resource-ingestion";
 import {
   readBoundedJson,
@@ -18,7 +17,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const FORMATS = new Set<ResourceInputFormat>(["txt", "markdown", "json", "xml"]);
+const FORMATS = new Set(["txt", "markdown", "json", "xml"]);
 
 export async function POST(req: NextRequest) {
   const blocked = await requireAdminRateLimited(req, RATE_LIMITS.smartPaste);
@@ -40,11 +39,11 @@ export async function POST(req: NextRequest) {
     if (!text) return apiError("TEXT_REQUIRED", "Field 'text' is required.", 400);
 
     const requested = typeof record.format === "string" ? record.format : undefined;
-    if (requested && !FORMATS.has(requested as ResourceInputFormat)) {
+    if (requested && !FORMATS.has(requested)) {
       return apiError("UNSUPPORTED_FORMAT", "Format must be txt, markdown, json, or xml.", 400);
     }
 
-    return NextResponse.json(parseSmartPaste(text, requested as ResourceInputFormat | undefined));
+    return NextResponse.json(await parseSmartPaste(text));
   } catch (error) {
     if (error instanceof ResourceIngestionError) {
       const status = error.code === "NAME_NOT_FOUND" || error.code === "NO_RESOURCE_CANDIDATES" ? 422 : 400;
