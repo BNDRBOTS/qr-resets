@@ -551,10 +551,11 @@ export function AdminLinkAudit({ onRan }: AdminLinkAuditProps) {
       ) : !hasResults ? (
         <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/30 p-6 text-sm text-muted-foreground">
           <Info className="size-5 shrink-0 text-primary" aria-hidden />
-          No URL verification data yet. Click{" "}
-          <strong>&ldquo;Run verification&rdquo;</strong> to safely probe every
-          resource website. Results are cached on disk and recorded in the audit
-          log — no resource is modified or deleted.
+          <p>
+            No URL checks yet. They run automatically every day; choose{" "}
+            <strong>&ldquo;Run verification&rdquo;</strong> to check now. Results
+            are stored with an audit entry, and no resource is changed or deleted.
+          </p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/30 p-6 text-sm text-muted-foreground">
