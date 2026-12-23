@@ -21,6 +21,16 @@ function parseCount(text: string): number | null {
   }
 }
 
+// Names every record the publication gate holds back, so none vanishes silently.
+function warnHeld(names: string[] | undefined, outcome: string) {
+  if (!names?.length) return;
+  toast.warning(`${names.length} record(s) ${outcome}`, {
+    description: `No publishable contact details or failed a publication check: ${names.join("; ")}`,
+    duration: Infinity,
+    closeButton: true,
+  });
+}
+
 export function AdminBulkImport({ onDone }: { onDone: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [json, setJson] = useState("");
@@ -78,6 +88,7 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
           ? `Replaced ${result.removed} rows with ${result.inserted} validated rows.`
           : `Staged ${result.staged ?? 0} rows for automatic verification. Track review and publication in the Verification tab.`,
       );
+      warnHeld(result.heldUnpublished, "were saved but are not public");
       setConfirmation("");
       onDone();
     } catch (error) {
@@ -110,6 +121,7 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
           ? `Dry run: would remove ${result.wouldRemove ?? 0} current rows and insert ${result.wouldInsert ?? 0} rows. Nothing was written.`
           : `Dry run: would stage ${result.wouldStage ?? 0} rows for automatic verification. Nothing was written.`,
       );
+      warnHeld(result.heldUnpublished, "would not be public");
     } catch (error) {
       toast.error("Dry run failed", {
         description: error instanceof Error ? error.message : "Unknown error",

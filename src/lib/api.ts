@@ -158,6 +158,8 @@ export interface ResourceImportResult {
   currentRows?: number;
   wouldRemove?: number;
   wouldInsert?: number;
+  /** Rows that requested publication but are held back by the publication gate. */
+  heldUnpublished?: string[];
   wouldStage?: number;
 }
 

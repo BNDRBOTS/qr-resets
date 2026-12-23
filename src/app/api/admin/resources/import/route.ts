@@ -137,6 +137,12 @@ export async function POST(req: NextRequest) {
       select: { id: true, name: true, email: true, website: true, phoneNormalized: true },
     });
 
+    // Rows that asked to be public but that the publication gate holds back
+    // (for example no phone, email or website). Never drop these silently.
+    const heldUnpublished = prepared
+      .filter((item) => String(item.original.published) === "true" && !item.input.published)
+      .map((item) => item.input.name);
+
     if (dryRun) {
       // Destructive-operation dry run: report exactly what would happen and
       // write nothing (no rows, no staging, no snapshots, no audit entries).
@@ -148,6 +154,7 @@ export async function POST(req: NextRequest) {
         wouldRemove: mode === "replace" ? existing.length : 0,
         wouldInsert: mode === "replace" ? prepared.length : 0,
         wouldStage: mode === "append" ? prepared.length : 0,
+        heldUnpublished: mode === "replace" ? heldUnpublished : [],
       });
     }
 
@@ -218,6 +225,7 @@ export async function POST(req: NextRequest) {
             mode,
             removed,
             inserted,
+            heldUnpublished,
             dataset: dataset ?? null,
             viability: prepared.reduce<Record<string, number>>((counts, item) => {
               counts[item.viability] = (counts[item.viability] ?? 0) + 1;
@@ -230,7 +238,7 @@ export async function POST(req: NextRequest) {
       return { removed, inserted };
     });
 
-    return NextResponse.json({ ok: true, mode, ...result });
+    return NextResponse.json({ ok: true, mode, ...result, heldUnpublished });
   } catch (error) {
     if (error instanceof ResourceIngestionError) {
       const status = error.code.startsWith("DUPLICATE_") ? 409 : 400;
