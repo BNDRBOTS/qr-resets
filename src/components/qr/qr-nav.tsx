@@ -21,7 +21,6 @@ export function QrNav() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">
-      <div className="bndr-gradient-line absolute inset-x-0 bottom-0 h-px" aria-hidden="true" />
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <button
           type="button"

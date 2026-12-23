@@ -1690,7 +1690,6 @@ function QrShareButton() {
 function QrFooter() {
   return (
     <footer className="mt-auto border-t border-border/60 bg-card/30">
-      <div className="bndr-gradient-line h-px w-full" aria-hidden="true" />
       <div className="container mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-3">
           {/* Brand */}

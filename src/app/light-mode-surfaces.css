@@ -23,7 +23,7 @@
   --glass-surface-strong: rgba(255, 255, 255, 0.91);
   --glass-surface-soft: rgba(255, 255, 255, 0.5);
   --glass-border: rgba(58, 49, 44, 0.16);
-  --glass-border-neutral: rgba(58, 49, 44, 0.17);
+  --glass-border-neutral: transparent;
   --glass-highlight: rgba(255, 255, 255, 0.9);
   --glow-primary-soft: rgba(255, 53, 94, 0.07);
   --glow-primary: rgba(255, 53, 94, 0.19);
@@ -39,17 +39,17 @@
   /* Browse-by-category surface hierarchy. No component/layout changes. */
   --category-tile-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(250, 247, 243, 0.995) 100%);
   --category-tile-surface-hover: linear-gradient(180deg, #ffffff 0%, #fcf9f5 100%);
-  --category-tile-border: rgba(58, 49, 44, 0.17);
+  --category-tile-border: transparent;
   --category-tile-border-strong: rgba(255, 53, 94, 0.3);
   --category-tile-shadow: 0 14px 34px rgba(53, 44, 39, 0.115), 0 2px 9px rgba(53, 44, 39, 0.055);
   --category-tile-shadow-hover: 0 18px 44px rgba(53, 44, 39, 0.15), 0 0 20px rgba(255, 53, 94, 0.04);
   --category-icon-surface: linear-gradient(180deg, #fbf8f4 0%, #f1e9e2 100%);
-  --category-icon-border: rgba(58, 49, 44, 0.14);
+  --category-icon-border: transparent;
   --category-icon-shadow: rgba(53, 44, 39, 0.07);
   --category-count-surface: rgba(255, 255, 255, 0.91);
-  --category-count-border: rgba(58, 49, 44, 0.15);
+  --category-count-border: transparent;
   --category-meta-surface: rgba(255, 255, 255, 0.84);
-  --category-meta-border: rgba(58, 49, 44, 0.14);
+  --category-meta-border: transparent;
 }
 
 /* Sticky category rail only: use the same rendered light surface as the footer,

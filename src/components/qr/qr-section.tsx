@@ -101,7 +101,6 @@ export function Section({
                 {id ? <CopyLinkButton id={id} /> : null}
               </h2>
             )}
-            <div className="bndr-gradient-line mt-6 h-px w-24" aria-hidden="true" />
           </div>
         )}
         <div className="leading-relaxed">{children}</div>
