@@ -9,7 +9,8 @@ test("QueryProvider is global and not duplicated on the public root", () => {
   const page = read("src/app/page.tsx");
   assert.match(providers, /<SessionProvider>[\s\S]*<QueryProvider>\{children\}<\/QueryProvider>[\s\S]*<\/SessionProvider>/);
   assert.doesNotMatch(page, /QueryProvider/);
-  assert.match(page, /<LinkStatusProvider>[\s\S]*<SkipToMain \/>[\s\S]*<SiteRouter \/>/);
+  assert.match(page, /<PublicShell>[\s\S]*<SiteRouter \/>/);
+  assert.match(read("src/components/shared/public-shell.tsx"), /<LinkStatusProvider>[\s\S]*<SkipToMain \/>[\s\S]*\{children\}/);
 });
 
 test("QR request preview performs no client network submission", () => {
@@ -68,8 +69,8 @@ test("light remains the global default and both product headers keep the shared 
   assert.match(layout, /defaultTheme="light"/);
   assert.match(css, /--theme-light-primary:\s*#FF355E/);
   assert.match(css, /--theme-dark-primary:\s*oklch\(0\.68 0\.16 235\)/);
-  assert.match(bndrHeader, /BNDR Resource Site/);
-  assert.match(qrNav, /QR_BRAND\.name/);
+  assert.match(bndrHeader, /BNDR ResourceCite™/);
+  assert.match(qrNav, /<BrandName name="QR Resets" \/>/);
   assert.match(bndrHeader, /<SiteSwitcher compact \/>[\s\S]*<ThemeToggle \/>/);
   assert.match(qrNav, /<SiteSwitcher compact \/>[\s\S]*<ThemeToggle \/>/);
   assert.doesNotMatch(bndrHeader, /totalResources\.toLocaleString\(\)/);
@@ -77,7 +78,7 @@ test("light remains the global default and both product headers keep the shared 
 
 test("Resource Site header avoids desktop overlap without changing QR header geometry", () => {
   const css = read("src/app/header-color-normalization.css");
-  assert.match(css, /header:has\(button\[aria-label="BNDR Resource Site — back to top"\]\) > \.container\s*{[\s\S]*max-width:\s*96rem/);
+  assert.match(css, /header:has\(button\[data-brand="resourcecite"\]\) > \.container\s*{[\s\S]*max-width:\s*96rem/);
   assert.match(css, /@media \(min-width: 1024px\) and \(max-width: 1535px\)/);
   assert.match(css, /nav\[aria-label="Primary"\][\s\S]*display:\s*none/);
   assert.doesNotMatch(css, /BNDR QR Resets/);

@@ -162,7 +162,7 @@ export function CategoryModal({
                           ) : null}
                         </div>
                       </div>
-                      <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground/40 transition-all group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                      <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
                     </motion.button>
                   );
                 })}

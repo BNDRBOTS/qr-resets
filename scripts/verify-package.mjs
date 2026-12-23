@@ -148,7 +148,7 @@ if (qrContentHash !== EXPECTED_QR_CONTENT_SHA256) {
 }
 
 const siteSwitcher = readFileSync(join(root, "src/components/shared/site-switcher.tsx"), "utf8");
-if (!siteSwitcher.includes('label: "ResourceCite"') || !siteSwitcher.includes('label: "QR Resets™"')) {
+if (!siteSwitcher.includes('label: "ResourceCite™"') || !siteSwitcher.includes('label: "QR Resets™"')) {
   fail("Dual-view switcher labels are missing");
 }
 const siteRouter = readFileSync(join(root, "src/components/shared/site-router.tsx"), "utf8");

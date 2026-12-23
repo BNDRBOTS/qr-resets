@@ -81,7 +81,7 @@ export function StarRating({
                       "rounded p-0.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 " +
                       (filled
                         ? "text-primary"
-                        : "text-muted-foreground/40 hover:text-muted-foreground")
+                        : "text-muted-foreground hover:text-muted-foreground")
                     }
                   >
                     <Star
@@ -93,7 +93,7 @@ export function StarRating({
               })}
             </div>
             {showLabel && rating > 0 ? (
-              <span className="text-[10px] font-medium text-primary/80">
+              <span className="text-[10px] font-medium text-primary">
                 {LABELS[rating]}
               </span>
             ) : showLabel && hover > 0 ? (

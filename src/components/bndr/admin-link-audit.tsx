@@ -635,7 +635,7 @@ function ResultRow({
               href={result.website}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 truncate font-mono text-xs text-primary/90 hover:text-primary hover:underline"
+              className="inline-flex items-center gap-1 truncate font-mono text-xs text-primary hover:text-primary hover:underline"
             >
               <ExternalLink className="size-3 shrink-0" aria-hidden />
               <span className="truncate">
@@ -643,7 +643,7 @@ function ResultRow({
               </span>
             </a>
             {result.finalUrl ? (
-              <span className="truncate text-[11px] text-muted-foreground/70">
+              <span className="truncate text-[11px] text-muted-foreground">
                 →{" "}
                 {result.finalUrl
                   .replace(/^https?:\/\//, "")
@@ -658,7 +658,7 @@ function ResultRow({
             </p>
           ) : null}
           {result.note && result.note !== "ok" ? (
-            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground/80">
+            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
               {result.note}
             </p>
           ) : null}

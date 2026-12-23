@@ -19,9 +19,9 @@ test("canonical dataset remains exactly 114 packaged resources", () => {
 test("dual-view router keeps ResourceCite and QR Resets in one app", () => {
   const switcher = read("src/components/shared/site-switcher.tsx");
   const router = read("src/components/shared/site-router.tsx");
-  assert.match(switcher, /label: "ResourceCite"/);
+  assert.match(switcher, /label: "ResourceCite™"/);
   assert.match(switcher, /label: "QR Resets™"/);
-  assert.match(switcher, /compact \? info\.short : info\.label/);
+  assert.match(switcher, /<BrandName name=\{info\.short\b/);
   assert.match(router, /<Directory \/>/);
   assert.match(router, /<QrSite \/>/);
 });

@@ -273,7 +273,7 @@ function ResourcesTable() {
                         Priority
                       </Badge>
                     ) : (
-                      <span className="text-muted-foreground/60">—</span>
+                      <span className="text-muted-foreground">—</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right">

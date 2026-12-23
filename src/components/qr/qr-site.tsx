@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { LEGAL_LINKS, openPanel } from "@/lib/panels";
+import { BrandName } from "@/components/shared/brand-name";
+import { QrNotice } from "./qr-notice";
 import { motion } from "framer-motion";
 import {
   ArrowDown,
@@ -249,6 +253,8 @@ function QrHero() {
       {/* Ambient floating particles */}
       <QrHeroParticles />
 
+      <QrNotice />
+
       {/* Logo */}
       <motion.div
         initial={{ opacity: 0, scale: 0.9, filter: "blur(8px)" }}
@@ -264,9 +270,9 @@ function QrHero() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, delay: 0.45 }}
-        className="relative mt-6 text-[11px] font-medium uppercase tracking-[0.32em] text-primary/90"
+        className="relative mt-6 text-[11px] font-medium uppercase tracking-[0.32em] text-primary"
       >
-        {QR_BRAND.name}
+        <BrandName name="QR Resets" />
       </motion.p>
 
       {/* Headline */}
@@ -302,7 +308,7 @@ function QrHero() {
         </div>
         <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {pointsRest.map((p, i) => (
-            <Pill key={i} className="text-center text-xs uppercase tracking-wide text-primary/90">
+            <Pill key={i} className="bndr-card flex min-h-16 items-center justify-center rounded-xl px-4 text-center text-xs font-semibold uppercase tracking-wide text-primary">
               {p}
             </Pill>
           ))}
@@ -352,7 +358,7 @@ function QrHero() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.7, delay: 1.45 }}
-        className="relative mt-8 max-w-md text-xs text-muted-foreground/80"
+        className="relative mt-8 max-w-md text-xs text-muted-foreground"
       >
         {QR_HERO.disclaimer}
       </motion.p>
@@ -362,7 +368,7 @@ function QrHero() {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.7, delay: 1.55 }}
-        className="relative mt-4 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-primary/70"
+        className="relative mt-4 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.18em] text-primary"
       >
         <Clock3 className="size-3.5" aria-hidden />
         ~8 min read · 8 sections
@@ -376,7 +382,7 @@ function QrHero() {
         animate={{ opacity: 1 }}
         transition={{ duration: 0.7, delay: 1.7 }}
         aria-label="Scroll to how it works"
-        className="absolute bottom-6 left-1/2 -translate-x-1/2 text-muted-foreground/60 transition-colors hover:text-primary"
+        className="absolute bottom-6 left-1/2 -translate-x-1/2 text-muted-foreground transition-colors hover:text-primary"
       >
         <ArrowDown className="size-5 animate-bounce" />
       </motion.button>
@@ -460,7 +466,7 @@ function QrWhatIsReset() {
         </p>
 
         <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_WHAT_IS_RESET.paysForTitle}
           </h3>
           <PillGrid items={QR_WHAT_IS_RESET.paysFor} columns={3} />
@@ -485,7 +491,7 @@ function QrIsNot() {
         <PillGrid items={QR_IS_NOT.notList} columns={3} />
 
         <div>
-          <h3 className="mb-5 text-center text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-5 text-center text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_IS_NOT.fillsTitle}
           </h3>
           <div className="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
@@ -513,7 +519,7 @@ function QrWhoFor() {
         <p className="text-base leading-relaxed text-foreground/90">{QR_WHO_FOR.intro}</p>
 
         <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_WHO_FOR.mayBeTitle}
           </h3>
           <PillGrid items={QR_WHO_FOR.mayBe} columns={3} />
@@ -537,7 +543,7 @@ function QrPersonDirected() {
       <div className="space-y-8">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <div className="bndr-card rounded-xl border border-border/60 bg-card/40 p-6">
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
               {QR_PERSON_DIRECTED.everyResetTitle}
             </h3>
             <ul className="space-y-2.5">
@@ -547,7 +553,7 @@ function QrPersonDirected() {
             </ul>
           </div>
           <div className="bndr-card rounded-xl border border-primary/40 bg-primary/5 p-6">
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
               {QR_PERSON_DIRECTED.personDecidesTitle}
             </h3>
             <ul className="space-y-2.5">
@@ -644,7 +650,7 @@ function QrRiskDoctrine() {
         </p>
 
         <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_RISK_DOCTRINE.costOfDenyTitle}
           </h3>
           <PillGrid items={QR_RISK_DOCTRINE.costOfDeny} columns={3} />
@@ -653,7 +659,7 @@ function QrRiskDoctrine() {
         <Callout>{QR_RISK_DOCTRINE.operatesOn}</Callout>
 
         <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_RISK_DOCTRINE.verifyTitle}
           </h3>
           <PillGrid items={QR_RISK_DOCTRINE.verify} columns={2} />
@@ -893,7 +899,7 @@ function QrRequest() {
           })}
 
           <div className="space-y-3 rounded-xl border border-border/60 bg-card/30 p-5">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-primary/90">Required consent</h3>
+            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Required consent</h3>
             {QR_REQUEST.consentRequired.map((c, i) => (
               <label key={i} htmlFor={`qr-consent-req-${i}`} className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-foreground/90">
                 <Checkbox id={`qr-consent-req-${i}`} checked={requiredChecked[i]} onCheckedChange={(v) => setRequiredChecked((prev) => prev.map((p, j) => (j === i ? v === true : p)))} className="mt-0.5" />
@@ -963,7 +969,7 @@ function QrGiveCalculator() {
 
   return (
     <div className="bndr-card rounded-2xl border border-border/60 bg-card/40 p-6 sm:p-8">
-      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
         <Sparkles className="size-4" />
         Participation calculator
       </h3>
@@ -992,7 +998,7 @@ function QrGiveCalculator() {
             className="qr-slider h-2.5 w-full cursor-pointer appearance-none rounded-full"
             aria-label="Monthly contribution in dollars"
           />
-          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground/60">
+          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
             <span>$1</span>
             <span>$20</span>
           </div>
@@ -1017,7 +1023,7 @@ function QrGiveCalculator() {
             className="qr-slider h-2.5 w-full cursor-pointer appearance-none rounded-full"
             aria-label="Number of monthly contributors"
           />
-          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground/60">
+          <div className="mt-1 flex justify-between text-[10px] text-muted-foreground">
             <span>1,000</span>
             <span>1,665,481 (Phoenix)</span>
           </div>
@@ -1035,7 +1041,7 @@ function QrGiveCalculator() {
           </p>
         </div>
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-5 text-center">
-          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary/80">
+          <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-primary">
             85% for Resets
           </p>
           <p className="bndr-wordmark-sm mt-2 font-extrabold leading-none text-primary" style={{ fontSize: "clamp(1.25rem, 3.5vw, 2rem)" }}>
@@ -1090,7 +1096,7 @@ function QrGive() {
 
         {/* Fund supports */}
         <div>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_GIVE.explanationTitle}
           </h3>
           <p className="mb-4 text-base font-medium text-foreground">{QR_GIVE.fundSupportsTitle}</p>
@@ -1114,7 +1120,7 @@ function QrGive() {
 
         {/* Phoenix model */}
         <div className="bndr-card-priority bndr-card rounded-2xl p-6 sm:p-8">
-          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             <Sparkles className="size-4" />
             {QR_GIVE.phoenixModelTitle}
           </h3>
@@ -1137,7 +1143,7 @@ function QrGive() {
 
         {/* Planning capacity */}
         <div>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_GIVE.planningTitle}
           </h3>
           <p className="mb-4 text-base text-foreground/90">{QR_GIVE.planningIntro}</p>
@@ -1171,7 +1177,7 @@ function QrGive() {
 
         {/* Cost growth */}
         <div className="bndr-card rounded-xl border border-border/60 bg-card/40 p-6">
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_GIVE.costGrowthTitle}
           </h3>
           <p className="text-base leading-relaxed text-muted-foreground">
@@ -1188,7 +1194,7 @@ function QrGive() {
         </div>
 
         <div>
-          <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_GIVE.costGrowthForThatReasonTitle}
           </h3>
           <PillGrid items={QR_GIVE.costGrowthForThatReason} columns={2} />
@@ -1304,7 +1310,7 @@ function QrRules() {
 
         {/* Person's rights */}
         <div>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_RULES_PAGE.rightsTitle}
           </h3>
           <p className="mb-4 text-base text-foreground/90">{QR_RULES_PAGE.rightsIntro}</p>
@@ -1313,7 +1319,7 @@ function QrRules() {
 
         {/* Navigator boundaries — two columns */}
         <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_RULES_PAGE.navBoundariesTitle}
           </h3>
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -1354,7 +1360,7 @@ function QrRules() {
 
         {/* Misuse policy */}
         <div>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_RULES_PAGE.misuseTitle}
           </h3>
           <p className="mb-4 text-base text-foreground/90">{QR_RULES_PAGE.misuseIntro}</p>
@@ -1373,7 +1379,7 @@ function QrRules() {
 
         {/* Fraud */}
         <div className="bndr-card-priority bndr-card rounded-xl p-6">
-          <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_RULES_PAGE.fraudTitle}
           </h3>
           <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1398,7 +1404,7 @@ function QrTransparency() {
       <div className="space-y-10">
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <div className="bndr-card rounded-xl border border-primary/40 bg-primary/5 p-6">
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
               {QR_TRANSPARENCY.willPublishTitle}
             </h3>
             <ul className="space-y-2.5">
@@ -1434,7 +1440,7 @@ function QrTransparency() {
         <Callout>{QR_TRANSPARENCY.closing}</Callout>
 
         <div>
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_TRANSPARENCY.outcomesTitle}
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1501,7 +1507,7 @@ function QrEvidence() {
       <div className="space-y-12">
         {/* Verified */}
         <div>
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             <ShieldCheck className="size-4" />
             {QR_EVIDENCE.verifiedTitle}
           </h3>
@@ -1553,7 +1559,7 @@ function QrEvidence() {
 
         {/* Modeled */}
         <div>
-          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             <Sparkles className="size-4" />
             {QR_EVIDENCE.modeledTitle}
           </h3>
@@ -1586,7 +1592,7 @@ function QrEvidence() {
 
         {/* Not claims */}
         <div className="bndr-card-priority bndr-card rounded-2xl p-6 sm:p-8">
-          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary/90">
+          <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.16em] text-primary">
             {QR_EVIDENCE.notClaimTitle}
           </h3>
           <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -1656,6 +1662,28 @@ function QrFaq() {
 /*  20. FOOTER                                                                 */
 /* -------------------------------------------------------------------------- */
 
+const QR_LINK_SECTIONS: Record<string, string> = {
+  "Request Help": "request",
+  Give: "give",
+  "Consent Standards": "rules",
+  "Financial Transparency": "transparency",
+  "Evidence and Methodology": "evidence",
+  "Report Coercion or Exploitation": "rules",
+};
+const QR_LINK_PANELS: Record<string, "privacy" | "terms" | "accessibility" | "about"> = {
+  Privacy: "privacy",
+  Terms: "terms",
+  Accessibility: "accessibility",
+  Contact: "about",
+};
+
+/** Footer quick links either scroll to their section or open their dialog. */
+function openQrLink(link: string) {
+  const panel = QR_LINK_PANELS[link];
+  if (panel) openPanel(panel);
+  else scrollToId(QR_LINK_SECTIONS[link] ?? "top");
+}
+
 function QrShareButton() {
   const [copied, setCopied] = useState(false);
   const handleShare = async () => {
@@ -1697,12 +1725,20 @@ function QrFooter() {
             <div className="flex items-center gap-3">
               <Logo size={36} />
               <span className="bndr-wordmark-sm font-extrabold text-2xl tracking-tight">
-                {QR_FOOTER.brand}
+                <BrandName name="QR Resets" />
               </span>
             </div>
             <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
               {QR_FOOTER.tagline}
             </p>
+            <nav aria-label="Help and legal" className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+              <Link href="/blog" className="text-muted-foreground hover:text-primary">Blog</Link>
+              {([["tour", "Walkthrough"], ["settings", "Settings"], ...LEGAL_LINKS] as const).map(([panel, label]) => (
+                <button key={panel} type="button" onClick={() => openPanel(panel)} className="min-h-6 text-muted-foreground hover:text-primary">
+                  {label}
+                </button>
+              ))}
+            </nav>
             <div className="flex items-center gap-2">
               <QrShareButton />
             </div>
@@ -1718,7 +1754,8 @@ function QrFooter() {
                 <li key={i}>
                   <button
                     type="button"
-                    className="text-left text-muted-foreground transition-colors hover:text-primary"
+                    onClick={() => openQrLink(link)}
+                    className="min-h-6 text-left text-muted-foreground transition-colors hover:text-primary"
                   >
                     {link}
                   </button>
@@ -1734,23 +1771,23 @@ function QrFooter() {
             Prototype preview only. QR Resets is not currently accepting requests or donations.
             Interactive request and contribution controls are illustrative and do not create a request or payment.
           </p>
-          <p className="max-w-4xl text-xs leading-relaxed text-muted-foreground/80">
+          <p className="max-w-4xl text-xs leading-relaxed text-muted-foreground">
             {QR_FOOTER.disclaimer}
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <p className="text-xs text-muted-foreground/60">
+              <p className="text-xs text-muted-foreground">
                 © {new Date().getFullYear()} {QR_BRAND.name} · {QR_BRAND.domain}
               </p>
-              <span className="text-xs text-muted-foreground/40" aria-hidden>·</span>
-              <p className="text-xs text-muted-foreground/60">
-                Content reviewed {new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
+              <span className="text-xs text-muted-foreground" aria-hidden>·</span>
+              <p className="text-xs text-muted-foreground">
+                Page updated December 23, 2026
               </p>
             </div>
             <button
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary/70 transition-colors hover:text-primary"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary"
             >
               <ArrowUp className="size-3" aria-hidden />
               Back to top

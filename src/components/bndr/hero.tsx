@@ -62,7 +62,7 @@ export function Hero({
         transition={{ duration: 0.6, delay: 0.45 }}
         className="bndr-product-name relative mt-5"
       >
-        ResourceCite
+        ResourceCite<sup className="ml-0.5 align-super text-[0.45em] font-medium">™</sup>
       </motion.p>
 
       <motion.p

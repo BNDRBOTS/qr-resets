@@ -47,14 +47,14 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      className="text-muted-foreground hover:text-primary hover:bg-transparent"
+      className="text-foreground hover:text-primary hover:bg-transparent"
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
     >
       {isDark ? (
-        <Sun className="size-4" aria-hidden />
+        <Sun className="bndr-theme-icon size-4" aria-hidden />
       ) : (
-        <Moon className="size-4" aria-hidden />
+        <Moon className="bndr-theme-icon size-4" aria-hidden />
       )}
     </Button>
   );

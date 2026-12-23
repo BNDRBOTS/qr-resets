@@ -111,7 +111,7 @@ export function FeaturedSpotlight({ resources, onOpen }: FeaturedSpotlightProps)
                   </span>
                 ) : null}
               </div>
-              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-primary/70">
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-primary">
                 {catName}
               </div>
               {description ? (

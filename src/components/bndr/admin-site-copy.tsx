@@ -45,6 +45,7 @@ const FIELDS: Array<{ key: keyof SiteCopyContent; label: string; hint: string }>
   { key: "footerIntro", label: "Footer introduction", hint: "Plain description of ResourceCite in the footer." },
   { key: "provenanceNote", label: "Listing accuracy note", hint: "One concise public note about source records and changing contact information." },
   { key: "aboutText", label: "About text", hint: "Minimal factual identification only; do not add marketing claims." },
+  { key: "contactEmail", label: "Public contact email", hint: "Shown in the privacy, correction and QR Resets notices. Leave empty to show none." },
 ];
 
 export function AdminSiteCopy() {

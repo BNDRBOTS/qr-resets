@@ -259,6 +259,7 @@ export const BODY_LIMITS = {
   qrRequest: 32 * 1024, // 32 KiB
   qrAdminReview: 16 * 1024, // 16 KiB
   adminRecovery: 8 * 1024, // 8 KiB
+  blogPost: 256 * 1024, // 256 KiB of markdown
   verificationImport: 32 * 1024 * 1024, // 32 MiB; recovery/interchange verifier-v4 artifacts
 } as const;
 

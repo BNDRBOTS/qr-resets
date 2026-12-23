@@ -260,7 +260,7 @@ export function CollectionsPanel({
           <div className="px-6 py-4">
             {collections.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-                <Inbox className="size-8 text-muted-foreground/50" aria-hidden />
+                <Inbox className="size-8 text-muted-foreground" aria-hidden />
                 <div>
                   <p className="text-sm font-medium text-foreground">No collections yet</p>
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -406,7 +406,7 @@ export function CollectionsPanel({
                                 <>
                                 {/* Export toolbar */}
                                 <div className="mb-2 flex items-center justify-between gap-2">
-                                  <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
+                                  <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                                     {resources.length} resource{resources.length === 1 ? "" : "s"}
                                   </p>
                                   <div className="flex items-center gap-1">
@@ -458,7 +458,7 @@ export function CollectionsPanel({
                                           ) : null}
                                         </span>
                                         <ArrowUpRight
-                                          className="size-3 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary"
+                                          className="size-3 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
                                           aria-hidden
                                         />
                                       </button>
@@ -466,7 +466,7 @@ export function CollectionsPanel({
                                         type="button"
                                         variant="ghost"
                                         size="icon"
-                                        className="size-6 shrink-0 text-muted-foreground/60 hover:text-destructive hover:bg-transparent"
+                                        className="size-6 shrink-0 text-muted-foreground hover:text-destructive hover:bg-transparent"
                                         onClick={() => onRemoveResource(col.id, r.id)}
                                         aria-label={`Remove ${r.name} from ${col.name}`}
                                       >
@@ -478,7 +478,7 @@ export function CollectionsPanel({
                                 </>
                               )}
                               {orphanCount > 0 && resources.length > 0 ? (
-                                <p className="mt-2 border-t border-border/40 pt-2 text-[10px] text-muted-foreground/70">
+                                <p className="mt-2 border-t border-border/40 pt-2 text-[10px] text-muted-foreground">
                                   + {orphanCount} resource{orphanCount === 1 ? "" : "s"} no longer saved
                                 </p>
                               ) : null}

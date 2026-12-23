@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { LegalModal, type LegalKind } from "./legal-modals";
+import { LEGAL_LINKS, openPanel } from "@/lib/panels";
+import { BrandName } from "@/components/shared/brand-name";
 import { BndrLogo } from "./bndr-logo";
 import { useSiteCopy } from "@/lib/use-site-copy";
 
@@ -12,7 +12,6 @@ interface SiteFooterProps {
 }
 
 export function SiteFooter({ onJump, totalResources }: SiteFooterProps) {
-  const [legal, setLegal] = useState<LegalKind | null>(null);
   const copy = useSiteCopy();
 
   return (
@@ -22,7 +21,7 @@ export function SiteFooter({ onJump, totalResources }: SiteFooterProps) {
           <div className="space-y-4">
             <BndrLogo size={44} glow alt="BNDR LLC" />
             <div>
-              <p className="bndr-product-name bndr-product-name--footer">ResourceCite</p>
+              <p className="bndr-product-name bndr-product-name--footer"><BrandName name="ResourceCite" /></p>
               <p className="mt-2 max-w-sm text-sm leading-relaxed text-foreground/80">
                 {copy.footerIntro}
               </p>
@@ -31,7 +30,7 @@ export function SiteFooter({ onJump, totalResources }: SiteFooterProps) {
 
           <div className="space-y-3">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.18em] text-foreground/70">
-              ResourceCite
+              ResourceCite™
             </h3>
             <ul className="space-y-2 text-sm">
               <li>
@@ -42,6 +41,26 @@ export function SiteFooter({ onJump, totalResources }: SiteFooterProps) {
               <li>
                 <button type="button" onClick={() => onJump("categories")} className="text-foreground/80 transition-colors hover:text-primary">
                   Categories
+                </button>
+              </li>
+              <li>
+                <Link href="/resources" className="text-foreground/80 transition-colors hover:text-primary">
+                  All listings and sources
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog" className="text-foreground/80 transition-colors hover:text-primary">
+                  Blog
+                </Link>
+              </li>
+              <li>
+                <button type="button" onClick={() => openPanel("tour")} className="min-h-6 text-foreground/80 transition-colors hover:text-primary">
+                  Walkthrough
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => openPanel("settings")} className="min-h-6 text-foreground/80 transition-colors hover:text-primary">
+                  Settings
                 </button>
               </li>
               <li>
@@ -57,14 +76,9 @@ export function SiteFooter({ onJump, totalResources }: SiteFooterProps) {
               Information
             </h3>
             <ul className="space-y-2 text-sm">
-              {([
-                ["privacy", "Privacy Policy"],
-                ["terms", "Terms of Use"],
-                ["about", "About"],
-                ["disclaimer", "Disclaimer"],
-              ] as Array<[LegalKind, string]>).map(([kind, label]) => (
+              {LEGAL_LINKS.map(([kind, label]) => (
                 <li key={kind}>
-                  <button type="button" onClick={() => setLegal(kind)} className="text-foreground/80 transition-colors hover:text-primary">
+                  <button type="button" onClick={() => openPanel(kind)} className="min-h-6 text-foreground/80 transition-colors hover:text-primary">
                     {label}
                   </button>
                 </li>
@@ -90,11 +104,6 @@ export function SiteFooter({ onJump, totalResources }: SiteFooterProps) {
         </div>
       </div>
 
-      <LegalModal
-        kind={(legal ?? "about") as LegalKind}
-        open={legal !== null}
-        onOpenChange={(open) => !open && setLegal(null)}
-      />
     </footer>
   );
 }

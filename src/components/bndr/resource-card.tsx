@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceSources } from "./resource-sources";
 import { motion } from "framer-motion";
 import {
   Phone,
@@ -134,7 +135,7 @@ export function ResourceCard({
 
   const share = (event: React.MouseEvent<HTMLButtonElement>) => {
     stop(event);
-    const text = `${resource.name}\n${resource.description ?? ""}\n${phoneDisplay ? "Phone: " + phoneDisplay : ""}\n${resource.email ? "Email: " + resource.email : ""}\n${resource.website ? "Web: " + resource.website : ""}\n\nVia ResourceCite by BNDR LLC`;
+    const text = `${resource.name}\n${resource.description ?? ""}\n${phoneDisplay ? "Phone: " + phoneDisplay : ""}\n${resource.email ? "Email: " + resource.email : ""}\n${resource.website ? "Web: " + resource.website : ""}\n\nVia ResourceCite™ by BNDR LLC`;
     if (navigator.share) {
       navigator.share({ title: resource.name, text }).catch(() => {});
     } else {
@@ -221,6 +222,8 @@ export function ResourceCard({
           <Highlight text={resource.description} query={query} />
         </p>
       ) : null}
+
+      <ResourceSources resource={resource} className="mt-2" />
 
       {/* Private user-state indicators are separated from public resource facts. */}
       {followUpNeeded || contactLogCount > 0 || defaultContactMethod || rating > 0 || hasNote ? (

@@ -536,31 +536,31 @@ export function Directory() {
                           }`}
                     </p>
                   </div>
-                  <p className="hidden items-center gap-1.5 text-[11px] text-muted-foreground/60 lg:flex">
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">/</kbd>
+                  <p className="hidden items-center gap-1.5 text-xs text-foreground lg:flex [@media(hover:none)]:hidden" data-testid="shortcut-bar">
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">/</kbd>
                     search
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">S</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">S</kbd>
                     saved
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">D</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">D</kbd>
                     dashboard
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">C</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">C</kbd>
                     compare
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">X</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">X</kbd>
                     random
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">Esc</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">Esc</kbd>
                     clear
-                    <span className="mx-1.5 text-border/60">·</span>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
                     <button
                       type="button"
                       onClick={() => setShortcutHelpOpen(true)}
-                      className="inline-flex items-center gap-1 rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+                      className="inline-flex min-h-6 items-center gap-1 rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
                     >
-                      <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">?</kbd>
+                      <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">?</kbd>
                       help
                     </button>
                   </p>

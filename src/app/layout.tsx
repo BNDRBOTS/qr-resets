@@ -1,16 +1,34 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./light-mode-surfaces.css";
 import "./header-color-normalization.css";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "next-themes";
+import { LOCAL_SAVING_GUARD } from "@/lib/local-saving";
+import { jsonLd, siteUrl } from "@/lib/seo";
 import { Providers } from "@/components/providers";
 
-export const metadata: Metadata = {
-  title: "BNDR LLC — ResourceCite + QR Resets",
+// The public address is only known at run time, so pages render per request.
+export const dynamic = "force-dynamic";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0f" },
+  ],
+};
+
+export async function generateMetadata(): Promise<Metadata> {
+  return { ...baseMetadata, metadataBase: new URL(siteUrl()) };
+}
+
+const baseMetadata: Metadata = {
+  title: "BNDR LLC — ResourceCite™ + QR Resets™",
   description:
-    "ResourceCite by BNDR LLC, plus a prototype preview of QR Resets.",
+    "ResourceCite™ by BNDR LLC: a free directory of legal, advocacy, housing, medical and practical support resources.",
   keywords: [
     "BNDR",
     "ResourceCite",
@@ -29,15 +47,16 @@ export const metadata: Metadata = {
     shortcut: ["/bndr-logo.png"],
   },
   openGraph: {
-    title: "BNDR LLC — ResourceCite + QR Resets",
+    title: "BNDR LLC — ResourceCite™ + QR Resets™",
     description:
       "Find legal, advocacy, housing, medical, and practical support resources in one place.",
     siteName: "BNDR LLC",
     type: "website",
+    images: ["/bndr-logo.png"],
   },
   twitter: {
-    card: "summary_large_image",
-    title: "BNDR LLC — ResourceCite + QR Resets",
+    card: "summary",
+    title: "BNDR LLC — ResourceCite™ + QR Resets™",
     description:
       "Find legal, advocacy, housing, medical, and practical support resources in one place.",
   },
@@ -50,7 +69,22 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOCAL_SAVING_GUARD }} />
+      </head>
       <body className="antialiased bg-background text-foreground">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: jsonLd({
+              "@context": "https://schema.org",
+              "@graph": [
+                { "@type": "Organization", name: "BNDR LLC", url: siteUrl(), logo: `${siteUrl()}/bndr-logo.png` },
+                { "@type": "WebSite", name: "BNDR ResourceCite", url: siteUrl() },
+              ],
+            }),
+          }}
+        />
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

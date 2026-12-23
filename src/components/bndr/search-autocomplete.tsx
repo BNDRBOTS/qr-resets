@@ -156,7 +156,7 @@ export function SearchAutocomplete({
             onQueryChange("");
             inputRef.current?.focus();
           }}
-          className="absolute right-3 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground/60 transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          className="absolute right-3 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
           aria-label="Clear search"
           title="Clear search"
         >
@@ -175,14 +175,14 @@ export function SearchAutocomplete({
             className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-border/60 bg-popover/95 shadow-[var(--shadow-surface-hover)] backdrop-blur-xl"
           >
             <div className="flex items-center justify-between px-3 py-1.5">
-              <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
+              <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 Recent searches
               </p>
               {onClearSearches ? (
                 <button
                   type="button"
                   onClick={onClearSearches}
-                  className="text-[10px] text-muted-foreground/60 transition-colors hover:text-primary"
+                  className="text-[10px] text-muted-foreground transition-colors hover:text-primary"
                 >
                   Clear
                 </button>
@@ -204,7 +204,7 @@ export function SearchAutocomplete({
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                   {s}
                 </span>
-                <CornerDownLeft className="size-3.5 shrink-0 text-muted-foreground/40" aria-hidden />
+                <CornerDownLeft className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               </button>
             ))}
           </motion.div>
@@ -267,7 +267,7 @@ export function SearchAutocomplete({
             ) : null}
 
             {/* Footer hint */}
-            <div className="border-t border-border/40 px-3 py-1.5 text-[10px] text-muted-foreground/60">
+            <div className="border-t border-border/40 px-3 py-1.5 text-[10px] text-muted-foreground">
               <kbd className="rounded border border-border/60 bg-muted/40 px-1 py-0.5 font-mono">↑↓</kbd>{" "}
               navigate{" "}
               <kbd className="ml-1 rounded border border-border/60 bg-muted/40 px-1 py-0.5 font-mono">↵</kbd>{" "}
@@ -291,7 +291,7 @@ function SuggestionGroup({
 }) {
   return (
     <div className="py-1">
-      <p className="px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
+      <p className="px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
         {label}
       </p>
       {children}
@@ -338,7 +338,7 @@ function SuggestionItem({
         ) : null}
       </div>
       {meta ? (
-        <span className="shrink-0 text-[11px] text-muted-foreground/70">{meta}</span>
+        <span className="shrink-0 text-[11px] text-muted-foreground">{meta}</span>
       ) : null}
       {highlighted ? (
         <CornerDownLeft className="size-3.5 shrink-0 text-primary" aria-hidden />

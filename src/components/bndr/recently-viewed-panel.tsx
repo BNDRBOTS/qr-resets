@@ -91,7 +91,7 @@ export function RecentlyViewedPanel({
           {recent.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
               <div className="flex size-14 items-center justify-center rounded-full bg-muted/40">
-                <Clock className="size-6 text-muted-foreground/60" aria-hidden />
+                <Clock className="size-6 text-muted-foreground" aria-hidden />
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">
@@ -203,7 +203,7 @@ export function RecentlyViewedPanel({
                           </div>
                         </div>
                         <ArrowRight
-                          className="mt-1 size-4 shrink-0 text-muted-foreground/40 transition-all group-hover:translate-x-0.5 group-hover:text-primary"
+                          className="mt-1 size-4 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary"
                           aria-hidden
                         />
                       </div>
@@ -217,7 +217,7 @@ export function RecentlyViewedPanel({
 
         {recent.length > 0 ? (
           <div className="border-t border-border/40 px-6 py-3">
-            <p className="text-[11px] leading-relaxed text-muted-foreground/70">
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
               {recent.length} recently viewed · localStorage only (not sent to
               any server).
             </p>

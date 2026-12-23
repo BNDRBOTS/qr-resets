@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceSources } from "./resource-sources";
 import { useState } from "react";
 import {
   Phone,
@@ -450,12 +451,14 @@ export function ResourceDetailDialog({
               </p>
             ) : null}
 
+            <ResourceSources resource={r} />
+
             {onSetRating || onSetContacted || (onSetNote && onDeleteNote) ? (
               <div className="space-y-2">
                 <Separator />
                 {onSetRating ? (
                   <div className="flex items-center gap-3">
-                    <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground/70">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
                       Your rating
                     </span>
                     <StarRating

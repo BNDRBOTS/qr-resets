@@ -138,6 +138,8 @@ export interface Resource {
   piipassNotes: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Where the listing information comes from. */
+  citations?: import("@/lib/citations").Citation[];
 }
 
 export interface ResourceInput {

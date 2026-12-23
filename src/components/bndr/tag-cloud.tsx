@@ -73,7 +73,7 @@ export function TagCloud({ onTagClick }: TagCloudProps) {
               title={`${t.tag} — ${t.count} ${t.count === 1 ? "resource" : "resources"}`}
             >
               {t.tag}
-              <span className="ml-1 text-[10px] text-muted-foreground/70 tabular-nums">
+              <span className="ml-1 text-[10px] text-muted-foreground tabular-nums">
                 {t.count}
               </span>
             </motion.button>

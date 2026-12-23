@@ -742,7 +742,7 @@ export function SavedResourcesPanel({
                               className="absolute right-0 top-full z-50 mt-1.5 w-56 overflow-hidden rounded-xl border border-border/60 bg-popover/95 shadow-[var(--shadow-surface-hover)] backdrop-blur-xl"
                             >
                               <div className="border-b border-border/40 px-3 py-2">
-                                <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
+                                <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                                   Add {selectedCount} to collection
                                 </p>
                               </div>
@@ -832,7 +832,7 @@ export function SavedResourcesPanel({
           {saved.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
               <div className="flex size-14 items-center justify-center rounded-full bg-muted/40">
-                <Bookmark className="size-6 text-muted-foreground/60" aria-hidden />
+                <Bookmark className="size-6 text-muted-foreground" aria-hidden />
               </div>
               <div>
                 <p className="text-sm font-medium text-foreground">
@@ -848,9 +848,9 @@ export function SavedResourcesPanel({
             <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
               <div className="flex size-14 items-center justify-center rounded-full bg-muted/40">
                 {recentOnly ? (
-                  <CheckCircle2 className="size-6 text-muted-foreground/60" aria-hidden />
+                  <CheckCircle2 className="size-6 text-muted-foreground" aria-hidden />
                 ) : (
-                  <Clock className="size-6 text-muted-foreground/60" aria-hidden />
+                  <Clock className="size-6 text-muted-foreground" aria-hidden />
                 )}
               </div>
               <div>
@@ -898,7 +898,7 @@ export function SavedResourcesPanel({
                             {selectedIds.has(r.id) ? (
                               <CheckSquare className="size-4 text-primary" aria-hidden />
                             ) : (
-                              <Square className="size-4 text-muted-foreground/50" aria-hidden />
+                              <Square className="size-4 text-muted-foreground" aria-hidden />
                             )}
                           </button>
                         ) : null}
@@ -980,7 +980,7 @@ export function SavedResourcesPanel({
                                 type="button"
                                 onClick={() => onToggle(r)}
                                 aria-label={`Remove ${r.name} from saved`}
-                                className="shrink-0 rounded-full p-1.5 text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40"
+                                className="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/40"
                               >
                                 <X className="size-4" aria-hidden />
                               </button>
@@ -1051,7 +1051,7 @@ export function SavedResourcesPanel({
 
         {saved.length > 0 ? (
           <div className="border-t border-border/40 px-6 py-3">
-            <p className="text-[11px] leading-relaxed text-muted-foreground/70">
+            <p className="text-[11px] leading-relaxed text-muted-foreground">
               {saved.length} saved · localStorage only (not sent to any server).
               Export to keep a permanent copy.
             </p>

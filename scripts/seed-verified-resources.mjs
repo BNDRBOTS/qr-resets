@@ -10,6 +10,7 @@ import {
   tolerantResourceMapping,
   validateContactCandidates,
 } from "../src/lib/resource-ingestion-core.mjs";
+import { evidenceUpdate } from "../src/lib/listing-evidence.mjs";
 
 const EXPECTED_SOURCE_SHA256 = "5e9a8438ee652c9be5b44fb781a2ba94db9dafffddcc720c254bc291aab2d72b";
 const db = new PrismaClient();
@@ -48,6 +49,38 @@ function resourceData(row, datasetHash, now) {
     createdAt: asDate(row.createdAt, now),
     updatedAt: asDate(row.updatedAt, now),
   };
+}
+
+/** Runs once per evidence revision, so later admin edits are never undone. */
+async function applyListingEvidence(rows) {
+  const text = await readFile(path.join(root, "src", "lib", "listing-evidence.json"), "utf8");
+  const datasetHash = `evidence:${createHash("sha256").update(text).digest("hex")}`;
+  if (await db.datasetImport.findUnique({ where: { datasetHash } })) return;
+  const { entries } = JSON.parse(text);
+  const packaged = new Map(rows.map((row) => [row.id, row]));
+  let changed = 0;
+  await db.$transaction(async (tx) => {
+    for (const entry of entries) {
+      const row = await tx.resource.findUnique({ where: { id: entry.id } });
+      const data = evidenceUpdate(entry, row, packaged.get(entry.id));
+      if (!data) continue;
+      await tx.resource.update({ where: { id: entry.id }, data });
+      await tx.auditLog.create({
+        data: {
+          action: "listing-evidence",
+          actor: "deployment",
+          resourceId: entry.id,
+          summary: `Applied checked source evidence to ${entry.name}`,
+          details: JSON.stringify({ fields: Object.keys(data), sources: entry.sources }),
+        },
+      });
+      changed += 1;
+    }
+    await tx.datasetImport.create({
+      data: { datasetHash, filename: "listing-evidence.json", rowCount: changed, mode: "evidence" },
+    });
+  }, { timeout: 120000 });
+  console.log(`Applied listing evidence to ${changed} listings.`);
 }
 
 try {
@@ -104,6 +137,7 @@ try {
   // persistent database is authoritative: reviewed edits/deletes must survive
   // every restart and deploy instead of being silently resurrected here.
   if (prior) {
+    await applyListingEvidence(payload.resources);
     console.log(`Source dataset already bootstrapped (${datasetHash}, ${prior.rowCount} rows).`);
     await db.$disconnect();
     process.exit(0);
@@ -178,6 +212,8 @@ try {
       },
     });
   }, { timeout: 120000 });
+
+  await applyListingEvidence(payload.resources);
 
   const sourceVerified = payload.resources.filter((row) => row.verified === true).length;
   console.log(`Applied source dataset ${datasetHash}: ${payload.resources.length} rows (${sourceVerified} source-verified).`);

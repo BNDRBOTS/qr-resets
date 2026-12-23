@@ -57,7 +57,7 @@ export function CompareModal({ items, open, onOpenChange, onRemove, onClear, onO
           {!canCompare ? (
             <div className="flex flex-col items-center justify-center gap-3 px-5 py-16 text-center">
               <div className="flex size-14 items-center justify-center rounded-full bg-muted/40">
-                <ArrowLeftRight className="size-6 text-muted-foreground/60" aria-hidden />
+                <ArrowLeftRight className="size-6 text-muted-foreground" aria-hidden />
               </div>
               <p className="text-sm font-medium text-foreground">
                 {count === 0 ? "No resources selected for comparison" : "Select at least one more resource"}

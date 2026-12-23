@@ -132,7 +132,7 @@ export function ContactDateEditor({
         onClick={handleStartEdit}
         className="mt-2 flex w-full items-center gap-2 rounded-lg border border-border/50 bg-card/30 px-3 py-1.5 text-left transition-colors hover:border-primary/40 hover:bg-card/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       >
-        <Calendar className="size-3.5 shrink-0 text-primary/70" aria-hidden />
+        <Calendar className="size-3.5 shrink-0 text-primary" aria-hidden />
         <span className="text-[11px] text-muted-foreground">Last contacted:</span>
         <span className="text-xs font-medium text-foreground">
           {formatDateDisplay(date)}
@@ -159,7 +159,7 @@ export function ContactDateEditor({
     <button
       type="button"
       onClick={handleStartEdit}
-      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border/50 px-2.5 py-1.5 text-[11px] text-muted-foreground/70 transition-colors hover:border-primary/30 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border/50 px-2.5 py-1.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
     >
       <CalendarPlus className="size-3" aria-hidden />
       Track last contact date
