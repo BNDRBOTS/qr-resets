@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence, useScroll, useSpring } from "framer-motion";
 import { LifeBuoy, Phone, Globe, X } from "lucide-react";
@@ -27,13 +27,14 @@ interface HotlineEntry {
   source: "db";
 }
 
+const subscribeNever = () => () => {};
+
 export function CrisisHelpButton() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // False during server rendering and hydration, true afterwards.
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
-
-  useEffect(() => setMounted(true), []);
 
   const { data, isLoading } = useQuery<{ hotlines: HotlineEntry[]; total: number }>({
     queryKey: ["hotlines"],

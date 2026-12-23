@@ -6,6 +6,7 @@
 // dry run first, shows the exact effect, captures a pre-restore snapshot of
 // the current rows, and writes an audit log entry.
 
+import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
 import { Camera, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
@@ -27,30 +28,21 @@ function describeTrigger(trigger: string): string {
 }
 
 export function AdminSnapshots() {
-  const [snapshots, setSnapshots] = useState<ResourceSnapshotDto[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const query = useQuery({ queryKey: ["admin-snapshots"], queryFn: fetchSnapshots });
+  const snapshots: ResourceSnapshotDto[] = query.data?.snapshots ?? [];
+  const total = query.data?.total ?? 0;
+  const loading = query.isPending;
+  const { refetch, error: loadError } = query;
   const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await fetchSnapshots();
-      setSnapshots(data.snapshots);
-      setTotal(data.total);
-    } catch (error) {
-      toast.error("Failed to load snapshots", {
-        description: error instanceof Error ? error.message : "Unknown error",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    await refetch();
+  }, [refetch]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (loadError) toast.error("Failed to load snapshots", { description: loadError.message });
+  }, [loadError]);
 
   async function capture() {
     setCreating(true);

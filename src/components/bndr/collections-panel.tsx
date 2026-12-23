@@ -25,7 +25,6 @@ import {
   Plus,
   Inbox,
   Tag,
-  Download,
   FileJson,
   FileSpreadsheet,
 } from "lucide-react";
@@ -510,10 +509,8 @@ export function CollectionsPanel({
 /** A compact badge row showing which collections a resource belongs to. */
 export function CollectionBadges({
   collections,
-  onRemove,
 }: {
   collections: Collection[];
-  onRemove?: (collectionId: string, resourceId: string) => void;
 }) {
   if (collections.length === 0) return null;
   return (

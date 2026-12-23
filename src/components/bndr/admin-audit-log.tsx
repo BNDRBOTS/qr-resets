@@ -21,7 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { fetchAudit } from "@/lib/api";
-import { CATEGORIES } from "@/lib/types";
 
 const PAGE_SIZE = 20;
 

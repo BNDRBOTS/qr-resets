@@ -22,7 +22,6 @@ import { db } from "@/lib/db";
 import { CATEGORIES } from "@/lib/types";
 import {
   PENDING_VERIFICATION_STATUS,
-  ORG_VERIFIED,
   VERIFIER_MIN_VERSION,
   admissionDecision,
   buildCandidateSource,
@@ -105,22 +104,6 @@ export function mapCategorySlug(raw: string | null | undefined): string | null {
 
 function normalizeIdentity(value: unknown): string {
   return asTrimmed(value).toLowerCase().replace(/\s+/g, " ");
-}
-
-function phoneDigits(value: unknown): string {
-  const digits = asTrimmed(value).replace(/[^0-9]/g, "");
-  return digits.length > 10 ? digits.slice(-10) : digits;
-}
-
-function urlHost(value: unknown): string {
-  const raw = asTrimmed(value);
-  if (!raw) return "";
-  try {
-    const url = new URL(raw.includes("://") ? raw : "https://" + raw);
-    return url.hostname.toLowerCase().replace(/^www\./, "");
-  } catch {
-    return "";
-  }
 }
 
 type ExistingResourceRow = {

@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Phone, Mail, Globe, ArrowRight, Loader2 } from "lucide-react";
 import { CATEGORIES, type CategorySlug, type Resource } from "@/lib/types";
 import { formatPhoneDisplay } from "@/lib/pii";
-import { Highlight } from "./highlight";
 
 interface CategoryModalProps {
   category: CategorySlug | null;
@@ -24,14 +23,6 @@ interface CategoryModalProps {
   onOpenResource: (r: Resource) => void;
   onSelectCategory: (c: CategorySlug) => void;
 }
-
-const CATEGORY_NAME: Record<CategorySlug, string> = Object.fromEntries(
-  CATEGORIES.map((c) => [c.slug, c.name]),
-) as Record<CategorySlug, string>;
-
-const CATEGORY_DESC: Record<CategorySlug, string> = Object.fromEntries(
-  CATEGORIES.map((c) => [c.slug, c.description]),
-) as Record<CategorySlug, string>;
 
 /**
  * Category overview modal. Shows the category's full name + description +

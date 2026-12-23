@@ -9,7 +9,6 @@
 
 import { BookmarkCheck, Clock, ArrowLeftRight, X } from "lucide-react";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 
 interface QuickAccessProps {
   savedCount: number;

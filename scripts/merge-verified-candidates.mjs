@@ -101,7 +101,6 @@ const duplicateDecisions = [];
 const heldExamples = [];
 const seenStrongGroups = new Set();
 let evaluated = 0;
-let excludedNonOrganization = 0;
 let demotedStatusCount = 0;
 
 for (const raw of rawRecords) {
@@ -110,7 +109,6 @@ for (const raw of rawRecords) {
   evaluated += 1;
 
   const exclusion = looksNonOrganizationRecord(record);
-  if (exclusion) excludedNonOrganization += 1;
   const issues = deriveRecordIssues(record, { egressRestricted });
   const candidate = buildCandidateSource(record);
   const identity = classifyIdentityMatch(candidate, matcherRows);

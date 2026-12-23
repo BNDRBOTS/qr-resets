@@ -19,12 +19,9 @@ import {
   Printer,
   CheckSquare,
   Square,
-  Check,
   CheckCircle2,
   FolderOpen,
   Plus,
-  Flame,
-  Printer as PrinterIcon,
 } from "lucide-react";
 import {
   Sheet,

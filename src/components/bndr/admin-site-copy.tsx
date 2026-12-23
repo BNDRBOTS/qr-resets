@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Eye, FilePenLine, History, RotateCcw, Send } from "lucide-react";
@@ -56,13 +56,13 @@ export function AdminSiteCopy() {
   const [form, setForm] = useState<SiteCopyContent>({ ...SITE_COPY_DEFAULTS });
   const [initializedFrom, setInitializedFrom] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!data) return;
-    const sourceId = data.draft?.id ?? data.published.id ?? "defaults";
-    if (initializedFrom === sourceId) return;
+  // Re-seed the form when the server revision changes (adjusted during render,
+  // so there is no extra effect pass that could overwrite in-progress typing).
+  const sourceId = data ? (data.draft?.id ?? data.published.id ?? "defaults") : null;
+  if (data && sourceId !== initializedFrom) {
     setForm(normalizeSiteCopy(data.draft?.contentJson ?? data.published.contentJson));
     setInitializedFrom(sourceId);
-  }, [data, initializedFrom]);
+  }
 
   const mutate = useMutation({
     mutationFn: (body: unknown) => request<{ ok: true; revision: Revision }>("POST", body),

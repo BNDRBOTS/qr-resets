@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeftRight, X, ChevronUp } from "lucide-react";
+import { ArrowLeftRight, X,} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Resource } from "@/lib/types";

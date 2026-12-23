@@ -1,8 +1,7 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion,} from "framer-motion";
 import { Clock, X, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { CATEGORIES, type Resource, type CategorySlug } from "@/lib/types";
 import { formatPhoneDisplay } from "@/lib/pii";
 
