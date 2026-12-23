@@ -63,7 +63,8 @@ test("Railway initializes durable local storage at service start and uses real h
   const railway = read("railway.toml");
   const pkg = JSON.parse(read("package.json"));
   assert.match(railway, /builder = "DOCKERFILE"/);
-  assert.match(railway, /buildCommand = "npm run build"/);
+  // With the Dockerfile builder the production gate lives in the image build.
+  assert.match(read("Dockerfile"), /^RUN npm run build$/m);
   assert.doesNotMatch(railway, /preDeployCommand/);
   assert.match(railway, /healthcheckPath = "\/api\/health"/);
   assert.equal(pkg.scripts.start, "node scripts/start-production.mjs");
@@ -88,7 +89,8 @@ test("deployment seed bootstraps once and health does not overwrite mutable live
 test("Railway config uses deterministic Docker builder and start-time volume initialization", () => {
   const railway = read("railway.toml");
   assert.match(railway, /builder\s*=\s*"DOCKERFILE"/);
-  assert.match(railway, /buildCommand\s*=\s*"npm run build"/);
+  assert.match(railway, /dockerfilePath\s*=\s*"Dockerfile"/);
+  assert.doesNotMatch(railway, /buildCommand/);
   assert.doesNotMatch(railway, /preDeployCommand/);
   assert.match(railway, /startCommand\s*=\s*"npm run start"/);
   assert.match(railway, /healthcheckPath\s*=\s*"\/api\/health"/);
