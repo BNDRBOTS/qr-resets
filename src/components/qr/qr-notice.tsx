@@ -1,50 +1,32 @@
 "use client";
 
-import { Info, BookOpen } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useId } from "react";
 import { BrandName } from "@/components/shared/brand-name";
-import { useSiteStore } from "@/lib/use-site";
 
-/** The plain status of QR Resets, shown before anything else on the page. */
-export function QrNotice() {
-  const setSite = useSiteStore((s) => s.setSite);
+/** The status of QR Resets, as a small sidenote. The wording is the owner's. */
+export function QrNotice({ className }: { className?: string }) {
+  const title = useId();
+  const link = "font-semibold text-primary underline underline-offset-2";
   return (
     <aside
-      aria-labelledby="qr-notice-title"
+      aria-labelledby={title}
       data-testid="qr-notice"
-      className="bndr-card bndr-rise relative z-10 mb-10 w-full max-w-2xl rounded-2xl p-5 text-left sm:p-6"
+      className={`border-l-2 border-primary/50 pl-3 text-left text-[11px] leading-relaxed text-muted-foreground ${className ?? ""}`}
     >
-      <h2 id="qr-notice-title" className="flex items-center gap-2 text-base font-semibold text-foreground">
-        <Info className="size-4 shrink-0 text-primary" aria-hidden />
-        An honest note before you read on
-      </h2>
-      <div className="mt-3 space-y-3 text-sm leading-relaxed text-foreground">
-        <p>
-          This is the very first version of <BrandName name="QR Resets" />. The figures and details here do not show the full
-          picture yet and some may not line up. We are still mapping it, and we are looking for help getting started.
-        </p>
-        <p className="font-semibold">
-          It is not operating. None of the plans described here can be requested, funded or delivered yet, and no button on this
-          page sends your information to anyone. We cannot offer help at this time.
-        </p>
-        <p>
-          If you need help now, <BrandName name="ResourceCite" /> lists organizations you can contact today. In an emergency call{" "}
-          <a className="font-semibold text-primary underline underline-offset-2" href="tel:911">911</a>; in a crisis call or text{" "}
-          <a className="font-semibold text-primary underline underline-offset-2" href="tel:988">988</a>.
-        </p>
-      </div>
-      <Button
-        type="button"
-        variant="outline"
-        className="mt-4 w-full gap-2 sm:w-auto"
-        onClick={() => {
-          setSite("bndr");
-          window.scrollTo({ top: 0 });
-        }}
-      >
-        <BookOpen className="size-4" aria-hidden />
-        Go to <BrandName name="ResourceCite" />
-      </Button>
+      <p id={title} className="font-semibold text-foreground">A note before you read on</p>
+      <p className="mt-1">
+        This is the first version of <BrandName name="QR Resets" />. The figures and details don’t show the full picture yet,
+        and some may not line up. We’re still mapping things out and looking for help getting started.
+      </p>
+      <p className="mt-1">
+        <BrandName name="QR Resets" /> is not yet operational. None of the plans described here can be requested, funded, or
+        delivered at this time. No button on this page submits your information to anyone, and we cannot provide assistance
+        yet.
+      </p>
+      <p className="mt-1">
+        If you need help now, <BrandName name="ResourceCite" /> lists organizations you can contact today. In an emergency,
+        call <a className={link} href="tel:911">911</a>. In a crisis, call or text <a className={link} href="tel:988">988</a>.
+      </p>
     </aside>
   );
 }

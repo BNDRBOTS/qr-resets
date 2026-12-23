@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 import { LEGAL_LINKS, openPanel } from "@/lib/panels";
 import { BrandName } from "@/components/shared/brand-name";
 import { QrNotice } from "./qr-notice";
+import { QrScene } from "./qr-scene";
+import { useDepth } from "./use-depth";
 import { motion } from "framer-motion";
 import {
   ArrowDown,
@@ -242,7 +244,7 @@ function QrHero() {
   return (
     <section
       id="top"
-      className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-20 text-center sm:px-6 lg:px-8"
+      className="relative relative overflow-hidden px-4 pb-20 pt-6 sm:px-6 lg:px-8 lg:pt-10"
     >
       {/* Cool-blue circular halo behind the logo */}
       <div
@@ -253,8 +255,8 @@ function QrHero() {
       {/* Ambient floating particles */}
       <QrHeroParticles />
 
-      <QrNotice />
-
+      <div className="relative mx-auto grid max-w-6xl gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center">
+      <div className="order-2 flex flex-col items-center text-center lg:order-1 lg:items-start lg:text-left">
       {/* Logo */}
       <motion.div
         initial={{ opacity: 0, scale: 0.9, filter: "blur(8px)" }}
@@ -281,7 +283,7 @@ function QrHero() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, delay: 0.6 }}
         className="bndr-wordmark relative mt-4 font-extrabold leading-[1.05]"
-        style={{ fontSize: "clamp(2.25rem, 6.5vw, 4.75rem)" }}
+        style={{ fontSize: "clamp(2.25rem, 4.6vw, 3.75rem)" }}
       >
         {QR_HERO.headline}
       </motion.h1>
@@ -296,6 +298,45 @@ function QrHero() {
         {QR_HERO.subhead}
       </motion.p>
 
+      {/* CTAs */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.7, delay: 1.25 }}
+        className="relative mt-7 flex w-full flex-col items-center gap-3 sm:w-auto sm:flex-row"
+      >
+        <Button
+          type="button"
+          size="lg"
+          onClick={() => scrollToId("give")}
+          className="w-full animate-[bndr-pulse-soft_3s_ease-in-out_infinite] px-7 sm:w-auto"
+        >
+          <HandHeart className="size-4" />
+          {QR_HERO.primaryCta}
+        </Button>
+        <Button
+          type="button"
+          size="lg"
+          variant="outline"
+          onClick={() => scrollToId("request")}
+          className="w-full px-7 sm:w-auto"
+        >
+          {QR_HERO.secondaryCta}
+          <ArrowRight className="size-4" />
+        </Button>
+      </motion.div>
+
+      <QrNotice className="mt-6 max-w-sm lg:hidden" />
+      </div>
+
+      {/* The 3D code, with the status sidenote beside the story */}
+      <div className="order-1 flex flex-col items-center lg:order-2">
+        <QrScene className="h-[17rem] w-full max-w-lg sm:h-[22rem] lg:h-[30rem]" />
+        <QrNotice className="hidden max-w-sm lg:block" />
+      </div>
+      </div>
+
+      <div className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
       {/* Points */}
       <motion.div
         initial={{ opacity: 0, y: 12 }}
@@ -324,34 +365,6 @@ function QrHero() {
       >
         {QR_HERO.promise}
       </motion.p>
-
-      {/* CTAs */}
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 1.25 }}
-        className="relative mt-9 flex flex-col items-center gap-3 sm:flex-row"
-      >
-        <Button
-          type="button"
-          size="lg"
-          onClick={() => scrollToId("give")}
-          className="w-full animate-[bndr-pulse-soft_3s_ease-in-out_infinite] px-7 sm:w-auto"
-        >
-          <HandHeart className="size-4" />
-          {QR_HERO.primaryCta}
-        </Button>
-        <Button
-          type="button"
-          size="lg"
-          variant="outline"
-          onClick={() => scrollToId("request")}
-          className="w-full px-7 sm:w-auto"
-        >
-          {QR_HERO.secondaryCta}
-          <ArrowRight className="size-4" />
-        </Button>
-      </motion.div>
 
       {/* Disclaimer */}
       <motion.p
@@ -386,6 +399,7 @@ function QrHero() {
       >
         <ArrowDown className="size-5 animate-bounce" />
       </motion.button>
+      </div>
     </section>
   );
 }
@@ -1811,8 +1825,10 @@ function QrFooter() {
  * request form holds local state.
  */
 export function QrSite() {
+  const root = useRef<HTMLDivElement>(null);
+  useDepth(root);
   return (
-    <div className="flex min-h-screen flex-col">
+    <div ref={root} className="qr-depth flex min-h-screen flex-col">
       <QrScrollProgress />
       <QrNav />
       <main id="main-content" tabIndex={-1} className="flex-1">
