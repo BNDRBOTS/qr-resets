@@ -127,7 +127,18 @@ async function runProductionHealth() {
     cwd: root,
     env: runtimeEnv,
     stdio: ["ignore", "pipe", "pipe"],
+    // Own process group: npm does not reliably forward signals, and an orphaned
+    // server would keep the pipes open so this gate never finished.
+    detached: true,
   });
+  const closed = new Promise((resolveClose) => child.once("close", resolveClose));
+  const stopServer = (signal) => {
+    try {
+      process.kill(-child.pid, signal);
+    } catch (killError) {
+      if (killError.code !== "ESRCH") throw killError;
+    }
+  };
   child.stdout.on("data", (chunk) => { stdout = (stdout + chunk).slice(-12000); });
   child.stderr.on("data", (chunk) => { stderr = (stderr + chunk).slice(-12000); });
 
@@ -149,12 +160,10 @@ async function runProductionHealth() {
       await new Promise((resolveWait) => setTimeout(resolveWait, 500));
     }
   } finally {
-    if (child.exitCode === null) child.kill("SIGTERM");
-    await Promise.race([
-      new Promise((resolveExit) => child.once("exit", resolveExit)),
-      new Promise((resolveWait) => setTimeout(resolveWait, 2000)),
-    ]);
-    if (child.exitCode === null) child.kill("SIGKILL");
+    stopServer("SIGTERM");
+    const forceStop = setTimeout(() => stopServer("SIGKILL"), 2000);
+    await closed;
+    clearTimeout(forceStop);
   }
 
   const status = response?.status === 200 ? "PASS" : "FAIL";
