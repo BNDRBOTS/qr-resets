@@ -44,7 +44,7 @@ function CopyLinkButton({ id }: { id: string }) {
       type="button"
       onClick={handleCopy}
       aria-label="Copy link to this section"
-      className="ml-3 inline-flex size-7 translate-y-0.5 items-center justify-center rounded-md text-muted-foreground/50 opacity-0 transition-all hover:bg-primary/10 hover:text-primary focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 group-hover:opacity-100"
+      className="ml-3 inline-flex size-7 translate-y-0.5 items-center justify-center rounded-md text-muted-foreground opacity-0 transition-all hover:bg-primary/10 hover:text-primary focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 group-hover:opacity-100"
     >
       {copied ? (
         <Check className="size-3.5 text-primary" aria-hidden />
@@ -91,7 +91,7 @@ export function Section({
         {(eyebrow || heading) && (
           <div className="mb-10 sm:mb-14">
             {eyebrow && (
-              <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-primary/80">
+              <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.22em] text-primary">
                 {eyebrow}
               </p>
             )}
@@ -101,7 +101,6 @@ export function Section({
                 {id ? <CopyLinkButton id={id} /> : null}
               </h2>
             )}
-            <div className="bndr-gradient-line mt-6 h-px w-24" aria-hidden="true" />
           </div>
         )}
         <div className="leading-relaxed">{children}</div>

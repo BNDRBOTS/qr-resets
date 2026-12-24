@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { importResources } from "@/lib/api";
+import { importResources, type ResourceImportResult } from "@/lib/api";
+import { issueLabel } from "@/lib/issue-labels";
 
 type ImportMode = "append" | "replace";
 type ImportFormat = "auto" | "txt" | "markdown" | "json" | "xml";
@@ -21,6 +22,16 @@ function parseCount(text: string): number | null {
   }
 }
 
+// Names every record the publication gate holds back, so none vanishes silently.
+function warnHeld(names: string[] | undefined, outcome: string) {
+  if (!names?.length) return;
+  toast.warning(`${names.length} record(s) ${outcome}`, {
+    description: `No publishable contact details or failed a publication check: ${names.join("; ")}`,
+    duration: Infinity,
+    closeButton: true,
+  });
+}
+
 export function AdminBulkImport({ onDone }: { onDone: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [json, setJson] = useState("");
@@ -32,6 +43,7 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
   const [confirmation, setConfirmation] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [report, setReport] = useState<ResourceImportResult | null>(null);
   const count = useMemo(() => parseCount(json), [json]);
 
   async function loadFile(file: File | undefined) {
@@ -42,10 +54,12 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
     }
     setFilename(file.name);
     const extension = file.name.toLowerCase().split(".").pop();
-    if (extension === "json" || extension === "xml" || extension === "txt") {
+    if (extension === "xml" || extension === "txt") {
       setFormat(extension);
     } else if (extension === "md" || extension === "markdown") {
       setFormat("markdown");
+    } else if (extension === "json") {
+      setFormat("json");
     } else {
       setFormat("auto");
     }
@@ -73,11 +87,13 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
     setSubmitting(true);
     try {
       const result = await importResources(payload);
+      setReport(result);
       toast.success(
         mode === "replace"
           ? `Replaced ${result.removed} rows with ${result.inserted} validated rows.`
           : `Staged ${result.staged ?? 0} rows for automatic verification. Track review and publication in the Verification tab.`,
       );
+      warnHeld(result.heldUnpublished, "were saved but are not public");
       setConfirmation("");
       onDone();
     } catch (error) {
@@ -105,11 +121,13 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
     setPreviewing(true);
     try {
       const result = await importResources(payload);
+      setReport(result);
       toast.info(
         mode === "replace"
           ? `Dry run: would remove ${result.wouldRemove ?? 0} current rows and insert ${result.wouldInsert ?? 0} rows. Nothing was written.`
           : `Dry run: would stage ${result.wouldStage ?? 0} rows for automatic verification. Nothing was written.`,
       );
+      warnHeld(result.heldUnpublished, "would not be public");
     } catch (error) {
       toast.error("Dry run failed", {
         description: error instanceof Error ? error.message : "Unknown error",
@@ -174,7 +192,7 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
               ref={inputRef}
               id="resource-file"
               type="file"
-              accept=".txt,.md,.markdown,.json,.xml,text/plain,text/markdown,application/json,application/xml,text/xml"
+              accept=".txt,.md,.markdown,.json,.xml,.jsonl,.ndjson,.csv,.tsv,text/csv,text/plain,text/markdown,application/json,application/xml,text/xml"
               onChange={(event) => loadFile(event.target.files?.[0])}
             />
           </div>
@@ -235,9 +253,41 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
             {submitting ? "Validating and importing…" : mode === "replace" ? "Replace resources" : "Append resources"}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Maximum 1,000 rows / 8 MiB. Invalid input leaves the database unchanged.
+            Maximum 5,000 records / 8 MiB. Uploaded files are checked before anything becomes public.
           </p>
         </div>
+
+        {report ? (
+          <div role="status" className="mt-5 space-y-3 rounded-lg border border-border/60 p-4 text-sm">
+            <p className="font-medium text-foreground">
+              {report.records?.length ?? report.staged ?? report.wouldStage ?? report.wouldInsert ?? report.inserted} records read ·{" "}
+              {report.unassigned?.length ?? 0} lines not used · {report.duplicates?.length ?? 0} repeats merged
+            </p>
+            {report.warnings?.map((warning, index) => <p key={index}>{warning}</p>)}
+            {report.unassigned?.length ? (
+              <ul className="max-h-40 overflow-y-auto text-xs text-muted-foreground">
+                {report.unassigned.map((line, index) => <li key={index} className="break-all">Line {line.line}: {line.text}</li>)}
+              </ul>
+            ) : null}
+            {report.records?.length ? (
+              <ul className="max-h-96 space-y-2 overflow-y-auto">
+                {report.records.map((record, index) => (
+                  <li key={index} className="rounded-md border border-border/50 p-2">
+                    <p className="font-medium text-foreground">{record.name || "(no name)"}</p>
+                    <p className="break-all text-xs text-muted-foreground">
+                      {[`line ${record.line}`, record.category || "no category", record.phone, record.email, record.website].filter(Boolean).join(" · ")}
+                    </p>
+                    {record.issues.length ? (
+                      <p className="text-xs text-amber-700 dark:text-amber-400">
+                        {record.issues.map((code) => issueLabel(`UPLOAD_${code}`)).join("; ")}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </div>
   );

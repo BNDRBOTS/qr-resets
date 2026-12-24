@@ -62,7 +62,7 @@ function parseUrlState(): {
   const category = (cat === "all" || validSlugs.has(cat as CategorySlug)
     ? cat
     : "all") as CategorySlug | "all";
-  return { query: q, category, priorityOnly: false };
+  return { query: q, category, priorityOnly: sp.get("pri") === "1" };
 }
 
 /**
@@ -76,6 +76,7 @@ function serializeUrlState(
   const sp = new URLSearchParams();
   if (query.trim()) sp.set("q", query.trim());
   if (category !== "all") sp.set("cat", category);
+  if (priorityOnly) sp.set("pri", "1");
   const s = sp.toString();
   return s ? `?${s}` : "";
 }
@@ -101,7 +102,7 @@ export function Directory() {
     setQuery(s.query);
     setDebouncedQuery(s.query.trim());
     setCategory(s.category);
-    setPriorityOnly(false);
+    setPriorityOnly(s.priorityOnly);
     hydratedRef.current = true;
   }, []);
   const [selected, setSelected] = useState<Resource | null>(null);
@@ -205,7 +206,7 @@ export function Directory() {
       const s = parseUrlState();
       setQuery(s.query);
       setCategory(s.category);
-      setPriorityOnly(false);
+      setPriorityOnly(s.priorityOnly);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -243,7 +244,7 @@ export function Directory() {
     queryFn: fetchStats,
   });
 
-  const resources = data?.pages.flatMap((page) => page.resources) ?? [];
+  const resources = useMemo(() => data?.pages.flatMap((page) => page.resources) ?? [], [data]);
   const totalCount = data?.pages[0]?.total ?? 0;
 
   // Per-category counts for the pill bar.
@@ -341,11 +342,11 @@ export function Directory() {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
-  const clearSearch = () => {
+  const clearSearch = useCallback(() => {
     setQuery("");
     setCategory("all");
     setPriorityOnly(false);
-  };
+  }, []);
 
   // ---- Keyboard shortcuts --------------------------------------------------
   useEffect(() => {
@@ -420,7 +421,7 @@ export function Directory() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [query, category, priorityOnly, clearSearch, resources, handleOpen]);
+  }, [query, category, priorityOnly, clearSearch, resources, handleOpen, compare.items.length, recent.length]);
 
   const gridKey = `${debouncedQuery}::${category}::${priorityOnly}`;
 
@@ -536,31 +537,31 @@ export function Directory() {
                           }`}
                     </p>
                   </div>
-                  <p className="hidden items-center gap-1.5 text-[11px] text-muted-foreground/60 lg:flex">
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">/</kbd>
+                  <p className="hidden items-center gap-1.5 text-xs text-foreground lg:flex [@media(hover:none)]:hidden" data-testid="shortcut-bar">
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">/</kbd>
                     search
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">S</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">S</kbd>
                     saved
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">D</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">D</kbd>
                     dashboard
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">C</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">C</kbd>
                     compare
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">X</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">X</kbd>
                     random
-                    <span className="mx-1.5 text-border/60">·</span>
-                    <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">Esc</kbd>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
+                    <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">Esc</kbd>
                     clear
-                    <span className="mx-1.5 text-border/60">·</span>
+                    <span className="mx-1.5 text-muted-foreground">·</span>
                     <button
                       type="button"
                       onClick={() => setShortcutHelpOpen(true)}
-                      className="inline-flex items-center gap-1 rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+                      className="inline-flex min-h-6 items-center gap-1 rounded transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
                     >
-                      <kbd className="rounded border border-border/60 bg-muted/40 px-1.5 py-0.5 font-mono text-[10px]">?</kbd>
+                      <kbd className="rounded-md border border-input bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-foreground shadow-sm">?</kbd>
                       help
                     </button>
                   </p>
@@ -569,7 +570,7 @@ export function Directory() {
                 <ActiveFilters
                   query={debouncedQuery}
                   category={category}
-                  priorityOnly={false}
+                  priorityOnly={priorityOnly}
                   onClearQuery={() => setQuery("")}
                   onClearCategory={() => setCategory("all")}
                   onClearPriority={() => setPriorityOnly(false)}

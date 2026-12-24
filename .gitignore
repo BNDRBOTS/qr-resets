@@ -42,3 +42,6 @@ mini-services/
 # skills (internal tooling)
 skills/
 
+
+# Python
+__pycache__/

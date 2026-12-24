@@ -11,7 +11,7 @@ test("new sessions enter ResourceCite in light mode without persisted QR selecti
   assert.match(site, /site:\s*"bndr"/);
   assert.doesNotMatch(site, /localStorage|persist\(/);
   assert.match(layout, /defaultTheme="light"/);
-  assert.match(switcher, /label:\s*"ResourceCite"/);
+  assert.match(switcher, /label:\s*"ResourceCite™"/);
   assert.match(switcher, /label:\s*"QR Resets™"/);
 });
 

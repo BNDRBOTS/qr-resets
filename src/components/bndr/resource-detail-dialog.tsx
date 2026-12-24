@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceSources } from "./resource-sources";
 import { useState } from "react";
 import {
   Phone,
@@ -193,7 +194,8 @@ export function ResourceDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="bndr-resource-detail max-h-[88vh] gap-0 overflow-hidden p-0 sm:max-w-2xl"
+        aria-describedby={undefined}
+        className="bndr-resource-detail max-h-[88vh] grid-cols-[minmax(0,1fr)] gap-0 overflow-hidden p-0 sm:max-w-2xl"
         style={{
           background: "var(--popover)",
           backdropFilter: "none",
@@ -210,7 +212,7 @@ export function ResourceDetailDialog({
                 {r.acronym}
               </Badge>
             ) : null}
-            <Badge variant="outline" className="text-muted-foreground">
+            <Badge variant="outline" className="h-auto max-w-full shrink whitespace-normal text-muted-foreground">
               {CATEGORY_NAME[r.category] ?? r.category}
             </Badge>
             {r.subcategory ? (
@@ -449,12 +451,14 @@ export function ResourceDetailDialog({
               </p>
             ) : null}
 
+            <ResourceSources resource={r} />
+
             {onSetRating || onSetContacted || (onSetNote && onDeleteNote) ? (
               <div className="space-y-2">
                 <Separator />
                 {onSetRating ? (
                   <div className="flex items-center gap-3">
-                    <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground/70">
+                    <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
                       Your rating
                     </span>
                     <StarRating

@@ -8,9 +8,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { BrandName } from "@/components/shared/brand-name";
 import { useSiteStore, type SiteId } from "@/lib/use-site";
 
 interface SiteSwitcherProps {
+  /** Retained API input; both sizes now show the trademarked names. */
   compact?: boolean;
 }
 
@@ -19,7 +21,7 @@ const SITES: Record<
   { label: string; short: string; icon: typeof BookOpen; desc: string }
 > = {
   bndr: {
-    label: "ResourceCite",
+    label: "ResourceCite™",
     short: "ResourceCite",
     icon: BookOpen,
     desc: "Find legal, advocacy, housing, medical, and practical support resources.",
@@ -32,7 +34,7 @@ const SITES: Record<
   },
 };
 
-export function SiteSwitcher({ compact = false }: SiteSwitcherProps) {
+export function SiteSwitcher(_props: SiteSwitcherProps) {
   const site = useSiteStore((s) => s.site);
   const setSite = useSiteStore((s) => s.setSite);
 
@@ -58,14 +60,14 @@ export function SiteSwitcher({ compact = false }: SiteSwitcherProps) {
                   size="sm"
                   onClick={() => setSite(id)}
                   className={
-                    "gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all sm:text-xs " +
+                    "gap-1.5 rounded-full px-2.5 max-[429px]:px-1.5 py-1 text-[11px] font-semibold transition-all sm:text-xs " +
                     (isActive
                       ? "bg-foreground text-background shadow-sm hover:bg-foreground/90 hover:text-background dark:hover:bg-foreground dark:hover:text-background"
                       : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground")
                   }
                 >
-                  <Icon className="size-3.5" aria-hidden />
-                  <span>{compact ? info.short : info.label}</span>
+                  <Icon className="size-3.5 max-[429px]:hidden" aria-hidden />
+                  <BrandName name={info.short as "ResourceCite" | "QR Resets"} />
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-[240px]">

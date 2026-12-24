@@ -49,7 +49,7 @@ export function LinkStatusDot({
           <p className={`font-medium ${meta.textCls}`}>{meta.label}</p>
           <p className="mt-0.5 text-muted-foreground">{detail}</p>
           {result.checkedAt ? (
-            <p className="mt-1 text-[10px] text-muted-foreground/70">
+            <p className="mt-1 text-[10px] text-muted-foreground">
               Checked {new Date(result.checkedAt).toLocaleDateString()}
             </p>
           ) : null}

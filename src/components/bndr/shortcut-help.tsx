@@ -1,6 +1,5 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
 import {
   Dialog,
   DialogContent,
@@ -140,7 +139,7 @@ export function ShortcutHelp({ open, onOpenChange }: ShortcutHelpProps) {
 
         <div className="max-h-[60vh] overflow-y-auto px-6 py-5">
           {/* Shortcuts section */}
-          <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground/70">
+          <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Shortcuts
           </p>
           <ul className="space-y-2">
@@ -150,7 +149,7 @@ export function ShortcutHelp({ open, onOpenChange }: ShortcutHelpProps) {
           </ul>
 
           {/* Global features section */}
-          <p className="mb-3 mt-6 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground/70">
+          <p className="mb-3 mt-6 text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Always-available features
           </p>
           <ul className="space-y-2">
@@ -159,7 +158,7 @@ export function ShortcutHelp({ open, onOpenChange }: ShortcutHelpProps) {
             ))}
           </ul>
 
-          <p className="mt-6 border-t border-border/40 pt-4 text-[11px] leading-relaxed text-muted-foreground/60">
+          <p className="mt-6 border-t border-border/40 pt-4 text-[11px] leading-relaxed text-muted-foreground">
             Tip: the search bar has live autocomplete — start typing to see
             matching categories, tags, and resource names. When the input is
             empty, your recent searches appear.

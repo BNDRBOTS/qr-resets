@@ -283,6 +283,37 @@ export function deriveRecordIssues(record, options = {}) {
     push("record", "RECORD_ERROR", "warning", null, null, { error: err });
   }
 
+  // Strict field-level check: a card may only be called verified when every
+  // contact it will show was confirmed on the organization's own website.
+  if (record.urls.length === 0) {
+    push("website", "NO_WEBSITE_TO_CHECK_AGAINST", "critical", null, null, {
+      note: "There is no website, so none of the contact details could be confirmed.",
+    });
+  }
+  for (const url of record.urls) {
+    const status = asString(url.website_status);
+    if (asString(url.discovery_method) !== "SEARCH_FALLBACK" && status && !REACHABLE_URL_STATUSES.has(status)
+        && !(DEAD_URL_STATUSES.has(status) && !egressRestricted)) {
+      push("website", "WEBSITE_NOT_CONFIRMED", "critical", asString(url.requested_url), null, {
+        status,
+        reason: asString(url.status_reason),
+      });
+    }
+  }
+  for (const [field, code, values] of [
+    ["phone", "PHONE_NOT_ON_SITE", record.phones],
+    ["email", "EMAIL_NOT_ON_SITE", record.emails],
+  ]) {
+    for (const entry of values) {
+      if (asString(entry.corroboration) !== "NOT_CORROBORATED") continue;
+      const found = values
+        .filter((other) => asString(other.corroboration) === "OFFICIAL_SITE_DISCOVERED")
+        .map((other) => asString(other.value));
+      push(field, code, "critical", asString(entry.value), found.slice(0, 3).join(" | ") || null, {
+        note: "This value was not found on the website. Any suggestion is what the site lists instead.",
+      });
+    }
+  }
   return issues;
 }
 
@@ -308,8 +339,10 @@ export function pickBestWebsite(record) {
  * (the same tolerant shape the resource ingestion pipeline accepts).
  */
 export function buildCandidateSource(record, provenance = {}) {
-  const phones = record.phones.map((p) => asString(p.value)).filter(Boolean);
-  const emails = record.emails.map((e) => asString(e.value)).filter(Boolean);
+  // Values merely discovered on a website are suggestions, never card content.
+  const own = (entry) => asString(entry.corroboration) !== "OFFICIAL_SITE_DISCOVERED";
+  const phones = record.phones.filter(own).map((p) => asString(p.value)).filter(Boolean);
+  const emails = record.emails.filter(own).map((e) => asString(e.value)).filter(Boolean);
   const addresses = record.addresses
     .map((a) => asString(a.value ?? a.text ?? ""))
     .filter(Boolean);
@@ -506,4 +539,39 @@ export function summarizeDecisions(decisions) {
     counts[decision.publishState] = (counts[decision.publishState] ?? 0) + 1;
   }
   return counts;
+}
+
+const INFORMATIONAL_INGEST_CODES = new Set(["MULTIPLE_EMAILS", "MULTIPLE_WEBSITES"]);
+const KEYPAD = "22233344455566677778889999";
+
+function phoneDigits(value) {
+  const digits = String(value)
+    .replace(/(?:x|ext\.?|extension)\s*\d+\s*$/i, "")
+    .toUpperCase()
+    .replace(/[A-Z]/g, (letter) => KEYPAD[letter.charCodeAt(0) - 65])
+    .replace(/\D/g, "");
+  return digits.length > 10 && digits.startsWith("1") ? digits.slice(1, 11) : digits.slice(0, 10);
+}
+
+/**
+ * Issues that come from the uploaded text itself: anything the reader had to
+ * repair or guess, and any phone number the verifier never examined.
+ */
+export function deriveSourceIssues(source, record) {
+  const issues = [];
+  const add = (field, code, severity, currentValue, note) =>
+    issues.push({ field, code, severity, currentValue, suggestedValue: null, evidence: { note } });
+  for (const code of Array.isArray(source?.ingestIssues) ? source.ingestIssues : []) {
+    add("record", `UPLOAD_${code}`, INFORMATIONAL_INGEST_CODES.has(code) ? "warning" : "critical", null,
+      "Flagged while reading the uploaded file. Compare with the original text.");
+  }
+  const checked = new Set(record.phones.map((p) => phoneDigits(p.value)));
+  for (const part of String(source?.phone ?? "").split(/\s*[/|;]\s*|\s+or\s+/)) {
+    if (!/\d/.test(part)) continue;
+    if (!checked.has(phoneDigits(part))) {
+      add("phone", "PHONE_NOT_CHECKED", "critical", part,
+        "The verifier could not check this number (for example a short code). Confirm it yourself.");
+    }
+  }
+  return issues;
 }

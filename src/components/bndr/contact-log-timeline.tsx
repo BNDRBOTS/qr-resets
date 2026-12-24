@@ -129,7 +129,6 @@ export function ContactLogTimeline({
     const key = `${resourceId}:${defaultMethod ?? ""}`;
     if (key !== prevKeyRef.current) {
       prevKeyRef.current = key;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMethod(defaultMethod ?? "phone");
     }
   }, [resourceId, defaultMethod]);
@@ -162,7 +161,7 @@ export function ContactLogTimeline({
     <div className="mt-2 rounded-xl border border-border/50 bg-card/30 p-3">
       {/* Headline row */}
       <div className="flex items-center gap-2">
-        <Calendar className="size-3.5 shrink-0 text-primary/70" aria-hidden />
+        <Calendar className="size-3.5 shrink-0 text-primary" aria-hidden />
         <span className="text-[11px] text-muted-foreground">Contact log:</span>
         {headlineDate ? (
           <>
@@ -185,7 +184,7 @@ export function ContactLogTimeline({
             ) : null}
           </>
         ) : (
-          <span className="text-xs text-muted-foreground/60">no contacts logged yet</span>
+          <span className="text-xs text-muted-foreground">no contacts logged yet</span>
         )}
         <span className="ml-auto flex items-center gap-1">
           {hasEntries ? (
@@ -234,7 +233,7 @@ export function ContactLogTimeline({
             className="overflow-hidden"
           >
             <div className="mt-2 space-y-1 border-t border-border/40 pt-2">
-              <p className="mb-1 flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/60">
+              <p className="mb-1 flex items-center gap-1 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
                 <Clock className="size-2.5" aria-hidden />
                 Recent contacts
               </p>
@@ -247,7 +246,7 @@ export function ContactLogTimeline({
                     className="flex items-start gap-2 rounded-md bg-muted/30 px-2 py-1.5"
                   >
                     {MethodIcon ? (
-                      <MethodIcon className="mt-0.5 size-3 shrink-0 text-primary/70" aria-hidden />
+                      <MethodIcon className="mt-0.5 size-3 shrink-0 text-primary" aria-hidden />
                     ) : (
                       <span
                         className={cn(
@@ -264,7 +263,7 @@ export function ContactLogTimeline({
                         </span>
                         <span className="text-[10px] text-muted-foreground">{ago}</span>
                         {entry.method ? (
-                          <span className="text-[9px] text-muted-foreground/70">
+                          <span className="text-[9px] text-muted-foreground">
                             · {METHOD_LABELS[entry.method]}
                           </span>
                         ) : null}
@@ -275,7 +274,7 @@ export function ContactLogTimeline({
                         ) : null}
                       </div>
                       {entry.note ? (
-                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground/80">
+                        <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
                           {entry.note}
                         </p>
                       ) : null}
@@ -358,7 +357,7 @@ export function ContactLogTimeline({
               />
               {/* Contact-method selector */}
               <div className="flex flex-wrap items-center gap-1">
-                <span className="text-[10px] text-muted-foreground/70">Method:</span>
+                <span className="text-[10px] text-muted-foreground">Method:</span>
                 {(Object.keys(METHOD_ICONS) as ContactMethod[]).map((m) => {
                   const Icon = METHOD_ICONS[m];
                   const active = method === m;
@@ -406,7 +405,7 @@ export function ContactLogTimeline({
                       "ml-auto inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] transition-colors",
                       defaultMethod === method
                         ? "border-primary/40 bg-primary/15 text-primary"
-                        : "border-dashed border-border/60 text-muted-foreground/70 hover:border-primary/30 hover:text-primary",
+                        : "border-dashed border-border/60 text-muted-foreground hover:border-primary/30 hover:text-primary",
                     )}
                   >
                     <Star className="size-2.5" aria-hidden />
@@ -473,7 +472,7 @@ export function ContactLogTimeline({
                       </div>
                       {entry.note ? (
                         <p className="mt-0.5 flex items-start gap-1 text-[11px] leading-relaxed text-muted-foreground">
-                          <MessageSquare className="mt-0.5 size-2.5 shrink-0 text-primary/50" aria-hidden />
+                          <MessageSquare className="mt-0.5 size-2.5 shrink-0 text-primary" aria-hidden />
                           <span className="break-words">{entry.note}</span>
                         </p>
                       ) : null}
@@ -484,7 +483,7 @@ export function ContactLogTimeline({
                         onRemove(resourceId, entry.id);
                         toast.success("Entry removed", { duration: 1500 });
                       }}
-                      className="shrink-0 self-start rounded-md p-1 text-muted-foreground/40 transition-colors hover:bg-muted/50 hover:text-destructive"
+                      className="shrink-0 self-start rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-destructive"
                       aria-label={`Remove contact entry from ${formatDateDisplay(entry.date)}`}
                     >
                       <Trash2 className="size-3" aria-hidden />
@@ -498,7 +497,7 @@ export function ContactLogTimeline({
       </AnimatePresence>
 
       {!hasEntries && !showForm ? (
-        <p className="mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground/60">
+        <p className="mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground">
           <Clock className="size-2.5" aria-hidden />
           Click &quot;Log&quot; to record your first contact with {resourceName}.
         </p>

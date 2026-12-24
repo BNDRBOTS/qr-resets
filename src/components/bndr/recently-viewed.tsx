@@ -1,8 +1,7 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion,} from "framer-motion";
 import { Clock, X, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { CATEGORIES, type Resource, type CategorySlug } from "@/lib/types";
 import { formatPhoneDisplay } from "@/lib/pii";
 
@@ -43,7 +42,7 @@ export function RecentlyViewed({ recent, onOpen, onClear }: RecentlyViewedProps)
           <button
             type="button"
             onClick={onClear}
-            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/70 transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
+            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:underline"
           >
             <X className="size-3" aria-hidden />
             Clear
@@ -76,7 +75,7 @@ export function RecentlyViewed({ recent, onOpen, onClear }: RecentlyViewedProps)
                 <p className="truncate text-sm font-medium text-foreground group-hover:text-primary">
                   {r.name}
                 </p>
-                <div className="flex items-center gap-1 text-[10px] text-muted-foreground/60">
+                <div className="flex items-center gap-1 text-[10px] text-muted-foreground">
                   <span>View details</span>
                   <ArrowRight className="size-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </div>

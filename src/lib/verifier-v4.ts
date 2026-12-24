@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { lookup } from "node:dns/promises";
 
 const VERIFIER_SCRIPT = join(process.cwd(), "verifier", "resource_verifier_core.py");
+const GUARDED_RUNNER = join(process.cwd(), "verifier", "guarded_run.py");
 const PYTHON_CANDIDATES = ["python3", "python"];
 const CHECKPOINT_POLL_MS = 5_000;
 const DEFAULT_TIMEOUT_MS = 30 * 60 * 1000;
@@ -192,7 +193,7 @@ export async function runVerifierBatch(options: {
   const inputPath = join(options.outDir, "input.json");
   await writeFile(inputPath, JSON.stringify({ resources: options.records }, null, 2), "utf8");
 
-  const args = [VERIFIER_SCRIPT, inputPath, "-o", options.outDir];
+  const args = [GUARDED_RUNNER, inputPath, "-o", options.outDir];
   if (!options.network) args.push("--no-network");
 
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;

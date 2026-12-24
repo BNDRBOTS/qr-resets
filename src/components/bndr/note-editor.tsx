@@ -77,10 +77,10 @@ export function NoteEditor({
           onChange={(e) => setDraft(e.target.value.slice(0, maxLength))}
           placeholder={`Add a private note for ${resourceName}…\ne.g. "Called 3x, left message" or "Good for housing assistance"`}
           rows={3}
-          className="w-full resize-none rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/20"
+          className="w-full resize-none rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-xs leading-relaxed text-foreground placeholder:text-muted-foreground focus:border-primary/40 focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
         <div className="flex items-center justify-between">
-          <span className={"text-[10px] " + (remaining < 50 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground/50")}>
+          <span className={"text-[10px] " + (remaining < 50 ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
             {remaining} characters left
           </span>
           <div className="flex items-center gap-1">
@@ -114,9 +114,9 @@ export function NoteEditor({
         onClick={handleStartEdit}
         className="mt-2 flex w-full items-start gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-left transition-colors hover:border-primary/40 hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       >
-        <StickyNote className="mt-0.5 size-3.5 shrink-0 text-primary/70" aria-hidden />
+        <StickyNote className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-medium uppercase tracking-wide text-primary/70">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-primary">
             Your note
           </p>
           <p className="mt-0.5 whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
@@ -133,7 +133,7 @@ export function NoteEditor({
       type="button"
       onClick={handleStartEdit}
       className={
-        "mt-2 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border/50 px-2.5 py-1.5 text-[11px] text-muted-foreground/70 transition-colors hover:border-primary/30 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 " +
+        "mt-2 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border/50 px-2.5 py-1.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 " +
         (variant === "compact" ? "w-full justify-center" : "")
       }
     >

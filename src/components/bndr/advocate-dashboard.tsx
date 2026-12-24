@@ -866,7 +866,7 @@ export function AdvocateDashboard({
                         className="absolute right-0 top-full z-50 mt-1.5 w-56 overflow-hidden rounded-xl border border-border/60 bg-popover/95 shadow-[var(--shadow-surface-hover)] backdrop-blur-xl"
                       >
                         <div className="border-b border-border/40 px-3 py-2">
-                          <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground/70">
+                          <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                             {stats.followUpCount > 0
                               ? `Follow-up worklist (${stats.followUpCount})`
                               : "Dashboard export"}
@@ -974,7 +974,7 @@ export function AdvocateDashboard({
                 aria-label="Getting started"
                 className="bndr-card rounded-xl p-6 text-center"
               >
-                <FileText className="mx-auto mb-3 size-8 text-muted-foreground/50" aria-hidden />
+                <FileText className="mx-auto mb-3 size-8 text-muted-foreground" aria-hidden />
                 <h4 className="text-sm font-medium text-foreground">
                   No saved resources yet
                 </h4>
@@ -1069,7 +1069,7 @@ export function AdvocateDashboard({
                                 </p>
                               </div>
                               <ArrowUpRight
-                                className="size-3.5 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-primary"
+                                className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
                                 aria-hidden
                               />
                             </button>
@@ -1091,7 +1091,7 @@ export function AdvocateDashboard({
                     </div>
                   ) : (
                     <div className="bndr-card flex flex-col items-center justify-center gap-2 rounded-xl p-8 text-center">
-                      <Clock className="size-6 text-muted-foreground/40" aria-hidden />
+                      <Clock className="size-6 text-muted-foreground" aria-hidden />
                       <p className="text-sm font-medium text-foreground">Nothing here yet</p>
                       <p className="text-[11px] text-muted-foreground">
                         {view === "recent7d"
@@ -1153,7 +1153,7 @@ export function AdvocateDashboard({
                                   : "Exceptional consistency — advocate of the month territory."}</span>
                         </p>
                         {longestStreak > streak ? (
-                          <p className="mt-0.5 text-[10px] text-muted-foreground/70">
+                          <p className="mt-0.5 text-[10px] text-muted-foreground">
                             Longest streak: {longestStreak} weeks
                           </p>
                         ) : null}
@@ -1408,7 +1408,7 @@ export function AdvocateDashboard({
                                     <span
                                       className={cn(
                                         "text-[9px] tabular-nums",
-                                        isCurrent ? "font-bold text-foreground" : "text-muted-foreground/70",
+                                        isCurrent ? "font-bold text-foreground" : "text-muted-foreground",
                                       )}
                                     >
                                       {w.label}
@@ -1430,7 +1430,7 @@ export function AdvocateDashboard({
                     </div>
                   ) : (
                     <div className="bndr-card flex items-center gap-3 rounded-xl p-4">
-                      <TrendingUp className="size-5 text-muted-foreground/40" aria-hidden />
+                      <TrendingUp className="size-5 text-muted-foreground" aria-hidden />
                       <div>
                         <p className="text-sm font-medium text-foreground">No outreach logged yet</p>
                         <p className="text-[11px] text-muted-foreground">

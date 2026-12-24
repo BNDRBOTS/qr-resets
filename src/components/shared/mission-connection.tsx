@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, BookOpen, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSiteStore } from "@/lib/use-site";
+import { BrandName } from "@/components/shared/brand-name";
 import { QR_BRAND } from "@/lib/qr-resets-content";
 
 /**
@@ -30,7 +31,7 @@ export function MissionConnection({ from }: { from: "bndr" | "qr" }) {
         <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-xl">
-              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.22em] text-primary/80">
+              <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.22em] text-primary">
                 <Sparkles className="size-3.5" aria-hidden />
                 Also from BNDR LLC
               </p>
@@ -38,9 +39,9 @@ export function MissionConnection({ from }: { from: "bndr" | "qr" }) {
                 One scan. One dollar. One real Reset.
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                QR Resets™ turns small monthly contributions into flexible,
-                person-directed support that repairs the connected barriers
-                turning a temporary crisis into permanent collapse.
+                An early idea, not yet operating: QR Resets™ aims to turn small
+                monthly contributions into flexible, person-directed support. It
+                takes no requests or money today.
               </p>
             </div>
             <div className="flex shrink-0 flex-col gap-2 sm:items-end">
@@ -54,7 +55,7 @@ export function MissionConnection({ from }: { from: "bndr" | "qr" }) {
                 className="gap-2 rounded-full shadow-[var(--shadow-accent-soft)] hover:shadow-[var(--shadow-accent-strong)]"
               >
                 <Sparkles className="size-4" aria-hidden />
-                Explore QR Resets™
+                Explore <BrandName name="QR Resets" />
                 <ArrowRight className="size-4" aria-hidden />
               </Button>
               <span className="text-xs text-muted-foreground">
@@ -82,7 +83,7 @@ export function MissionConnection({ from }: { from: "bndr" | "qr" }) {
       <div className="container mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-xl">
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.22em] text-primary/80">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.22em] text-primary">
               <BookOpen className="size-3.5" aria-hidden />
               Also from BNDR LLC
             </p>
@@ -90,7 +91,7 @@ export function MissionConnection({ from }: { from: "bndr" | "qr" }) {
               Need immediate help right now?
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              ResourceCite helps you find advocacy, legal, housing, medical,
+              ResourceCite™ helps you find advocacy, legal, housing, medical,
               family-support, and other practical resources in one searchable place.
             </p>
           </div>
@@ -106,7 +107,7 @@ export function MissionConnection({ from }: { from: "bndr" | "qr" }) {
               className="gap-2 rounded-full border-primary/40 hover:border-primary/70 hover:text-primary"
             >
               <BookOpen className="size-4" aria-hidden />
-              Open ResourceCite
+              Open <BrandName name="ResourceCite" />
               <ArrowRight className="size-4" aria-hidden />
             </Button>
             <span className="text-xs text-muted-foreground">

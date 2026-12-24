@@ -53,7 +53,9 @@ test("worker and pipeline enforce bounded retries and successful versioned verif
 });
 
 test("publication requires a completed supported verifier run and is atomic with canonical creation", () => {
-  const route = read("src/app/api/admin/verification/results/[id]/publish/route.ts");
+  // The gate lives in one module shared by the button and the automatic publish.
+  assert.match(read("src/app/api/admin/verification/results/[id]/publish/route.ts"), /publishResult\(id, actor[,)]/);
+  const route = read("src/lib/publish-result.ts");
   assert.match(route, /VERIFICATION_INCOMPLETE/);
   assert.match(route, /row\.run\.status !== "completed"/);
   assert.match(route, /VERIFIER_MIN_VERSION/);
@@ -81,4 +83,5 @@ test("controlled E2E exercises actual HTTP parse-to-publish path in an isolated 
   assert.match(e2e, /BNDR_SKIP_PACKAGED_SEED: "1"/);
   assert.match(e2e, /delete runtimeEnv\[key\]/);
   assert.match(e2e, /productionDatasetTouched: false/);
+  assert.match(e2e, /process\.exit\(0\)/);
 });

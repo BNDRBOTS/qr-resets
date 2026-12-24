@@ -1,14 +1,14 @@
 "use client";
 
-import { QR_BRAND } from "@/lib/qr-resets-content";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BndrLogo } from "@/components/bndr/bndr-logo";
 import { SiteSwitcher } from "@/components/shared/site-switcher";
 import { ThemeToggle } from "@/components/bndr/theme-toggle";
+import { BrandName } from "@/components/shared/brand-name";
 import { QrScrollSpyPills } from "./qr-scroll-progress";
 
-/** Sticky header for QR Resets with the same desktop geometry as Resource Site. */
+/** Sticky header for QR Resets with the same desktop geometry as ResourceCite. */
 export function QrNav() {
   const handleTop = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -21,7 +21,6 @@ export function QrNav() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">
-      <div className="bndr-gradient-line absolute inset-x-0 bottom-0 h-px" aria-hidden="true" />
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <button
           type="button"
@@ -31,7 +30,7 @@ export function QrNav() {
         >
           <BndrLogo size={46} />
           <span className="hidden whitespace-nowrap text-base font-semibold tracking-tight sm:inline">
-            {QR_BRAND.name}
+            <BrandName name="QR Resets" />
           </span>
         </button>
 

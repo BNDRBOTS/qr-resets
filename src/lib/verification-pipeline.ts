@@ -22,20 +22,31 @@ import { db } from "@/lib/db";
 import { CATEGORIES } from "@/lib/types";
 import {
   PENDING_VERIFICATION_STATUS,
-  ORG_VERIFIED,
   VERIFIER_MIN_VERSION,
   admissionDecision,
   buildCandidateSource,
   classifyIdentityMatch,
   effectiveOrganizationStatus,
   deriveRecordIssues,
+  deriveSourceIssues,
   looksNonOrganizationRecord,
   normalizeVerifierRecord,
   summarizeDecisions,
 } from "@/lib/verification-core.mjs";
+import { publishResult } from "@/lib/publish-result";
 import { probeEgress, probeVerifier, runVerifierBatch } from "@/lib/verifier-v4";
 
 export const MAX_RUN_ATTEMPTS = 3;
+const VERIFY_BATCH_SIZE = 25;
+
+/** Only the fields the verifier reads; upload bookkeeping stays out of it. */
+function verifierInput(source: JsonRecord): JsonRecord {
+  const rest = { ...source };
+  delete rest.rawText;
+  delete rest.ingestIssues;
+  delete rest.uploadLine;
+  return rest;
+}
 
 type JsonRecord = Record<string, unknown>;
 
@@ -107,22 +118,6 @@ function normalizeIdentity(value: unknown): string {
   return asTrimmed(value).toLowerCase().replace(/\s+/g, " ");
 }
 
-function phoneDigits(value: unknown): string {
-  const digits = asTrimmed(value).replace(/[^0-9]/g, "");
-  return digits.length > 10 ? digits.slice(-10) : digits;
-}
-
-function urlHost(value: unknown): string {
-  const raw = asTrimmed(value);
-  if (!raw) return "";
-  try {
-    const url = new URL(raw.includes("://") ? raw : "https://" + raw);
-    return url.hostname.toLowerCase().replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-}
-
 type ExistingResourceRow = {
   id: string;
   name: string;
@@ -156,8 +151,10 @@ export async function stageVerificationRun(args: {
   actor: string;
   origin: string;
   candidates: StagedCandidate[];
+  /** What the reader could not place, kept with the run for the dashboard. */
+  upload?: JsonRecord | object;
 }): Promise<{ id: string; status: string }> {
-  const { actor, origin, candidates } = args;
+  const { actor, origin, candidates, upload } = args;
   if (!candidates.length) {
     throw new Error("stageVerificationRun requires at least one candidate");
   }
@@ -168,7 +165,7 @@ export async function stageVerificationRun(args: {
         origin,
         status: "queued",
         actor,
-        settings: { network: true, staged: candidates.length },
+        settings: { network: true, staged: candidates.length, ...(upload ? { upload: upload as object } : {}) },
       },
     });
     await tx.verificationResult.createMany({
@@ -299,7 +296,10 @@ export async function applyVerifierRecords(
 
       const reverification = Boolean(stagedRow?.resourceId);
       const exclusion = looksNonOrganizationRecord(record);
-      const issues = deriveRecordIssues(record, { egressRestricted: context.egressRestricted });
+      const issues = [
+        ...deriveRecordIssues(record, { egressRestricted: context.egressRestricted }),
+        ...deriveSourceIssues((stagedRow?.candidateJson ?? {}) as JsonRecord, record),
+      ];
       const candidate = buildCandidateSource(record);
       const stagedCategory = stagedRow
         ? candidateCategory((stagedRow.candidateJson ?? {}) as JsonRecord)
@@ -352,6 +352,16 @@ export async function applyVerifierRecords(
       // held for review; canonical facts are never silently overwritten.
       const publishState = reverification ? "held" : decision.publishState;
       decisions.push(reverification ? { publishState, reason: "reverification_report_only" } : decision);
+      // A re-check never edits an existing card's words or contacts. It only
+      // records whether the card passed: a full pass marks it verified, and a
+      // confirmed-dead website withdraws that mark.
+      if (reverification && stagedRow?.resourceId) {
+        if (decision.publishState === "publish_eligible") {
+          await db.resource.updateMany({ where: { id: stagedRow.resourceId }, data: { verified: true } });
+        } else if (effectiveStatus.status === "WEBSITE_DEAD_CONFIRMED") {
+          await db.resource.updateMany({ where: { id: stagedRow.resourceId }, data: { verified: false } });
+        }
+      }
 
       const resultData = {
         name: record.name,
@@ -370,6 +380,7 @@ export async function applyVerifierRecords(
         viabilityJson: (record.viability ?? undefined) as object | undefined,
         errorsJson: {
           admissionReason: reverification ? "reverification_report_only" : decision.reason,
+          ...(reverification ? { checkResult: decision.reason } : {}),
           verifierErrors: record.errors,
           ...(effectiveStatus.demoted
             ? {
@@ -521,51 +532,63 @@ export async function processVerificationRun(runId: string, workerId: string): P
     });
   }
 
-  let decisions: Array<{ publishState: string; reason: string }> = [];
+  const decisions: Array<{ publishState: string; reason: string }> = [];
   let verifierVersion: string | null = run.verifierVersion;
 
-  if (pending.length) {
-    const inputRecords = pending.map((row) => ({
-      ...((row.candidateJson ?? {}) as JsonRecord),
+  // Verify in small batches: a few hundred records would otherwise exceed one
+  // process time limit, and one bad batch must not sink the rest.
+  const batchErrors: string[] = [];
+  let batchesCompleted = 0;
+  for (let start = 0; start < pending.length; start += VERIFY_BATCH_SIZE) {
+    const inputRecords = pending.slice(start, start + VERIFY_BATCH_SIZE).map((row) => ({
+      ...verifierInput((row.candidateJson ?? {}) as JsonRecord),
       record_id: row.recordId,
     }));
+    try {
+      const batch = await runVerifierBatch({
+        records: inputRecords,
+        outDir: join(dataRoot(), "verifier-runs", runId, `attempt-${run.attempts}`, `batch-${start}`),
+        network: true,
+        onCheckpoint: async (records) => {
+          await applyVerifierRecords(records, { runId, egressRestricted, reviewPairs: [] });
+        },
+      });
 
-    const outDir = join(dataRoot(), "verifier-runs", runId, `attempt-${run.attempts}`);
-    const batch = await runVerifierBatch({
-      records: inputRecords,
-      outDir,
-      network: true,
-      onCheckpoint: async (records) => {
-        await applyVerifierRecords(records, { runId, egressRestricted, reviewPairs: [] });
-      },
-    });
+      if (batch.exitCode !== 0) {
+        throw new Error(
+          `verifier exited unsuccessfully (${batch.exitCode ?? "killed"}): ${batch.stderrTail.slice(-400)}`,
+        );
+      }
+      if (!batch.records.length) {
+        throw new Error(
+          `verifier produced no output (exit ${batch.exitCode ?? "killed"}): ${batch.stderrTail.slice(-400)}`,
+        );
+      }
+      const manifestVersion = asTrimmed(batch.manifest?.verifier_version);
+      if (!manifestVersion || compareVersions(manifestVersion, VERIFIER_MIN_VERSION) < 0) {
+        throw new Error(
+          `verifier manifest version ${manifestVersion || "missing"} is below minimum ${VERIFIER_MIN_VERSION}`,
+        );
+      }
 
-    if (batch.exitCode !== 0) {
-      throw new Error(
-        `verifier exited unsuccessfully (${batch.exitCode ?? "killed"}): ${batch.stderrTail.slice(-400)}`,
-      );
+      const outcome = await applyVerifierRecords(batch.records, {
+        runId,
+        egressRestricted,
+        reviewPairs: batch.reviewPairs,
+      });
+      decisions.push(...outcome.decisions);
+      verifierVersion = manifestVersion;
+      batchesCompleted += 1;
+    } catch (error) {
+      batchErrors.push(error instanceof Error ? error.message : String(error));
+      // The checkpoint may have marked rows of a failed batch as checked.
+      await db.verificationResult.updateMany({
+        where: { runId, recordId: { in: inputRecords.map((r) => r.record_id) }, publishState: { not: "published" } },
+        data: { publishState: "held", checkedAt: null },
+      });
     }
-    if (!batch.records.length) {
-      throw new Error(
-        `verifier produced no output (exit ${batch.exitCode ?? "killed"}): ${batch.stderrTail.slice(-400)}`,
-      );
-    }
-
-    const manifestVersion = asTrimmed(batch.manifest?.verifier_version);
-    if (!manifestVersion || compareVersions(manifestVersion, VERIFIER_MIN_VERSION) < 0) {
-      throw new Error(
-        `verifier manifest version ${manifestVersion || "missing"} is below minimum ${VERIFIER_MIN_VERSION}`,
-      );
-    }
-
-    const outcome = await applyVerifierRecords(batch.records, {
-      runId,
-      egressRestricted,
-      reviewPairs: batch.reviewPairs,
-    });
-    decisions = outcome.decisions;
-    verifierVersion = manifestVersion;
   }
+  if (batchErrors.length && !batchesCompleted) throw new Error(batchErrors[0]);
 
   // Anything the verifier did not return stays held - never guessed.
   const leftovers = await db.verificationResult.findMany({
@@ -608,10 +631,29 @@ export async function processVerificationRun(runId: string, workerId: string): P
         decisions: summarizeDecisions(decisions),
         egressRestricted,
         leftovers: leftovers.length,
+        batchErrors,
       } as object,
       error: null,
     },
   });
+  // Records that passed every check go live without further work.
+  const passed = await db.verificationResult.findMany({
+    where: { runId, publishState: "publish_eligible" },
+    select: { id: true },
+  });
+  for (const row of passed) {
+    const outcome = await publishResult(row.id, run.actor, { automatic: true });
+    if (!outcome.ok) {
+      await db.verificationResult.update({
+        where: { id: row.id },
+        data: {
+          publishState: "held",
+          errorsJson: { admissionReason: `auto_publish_blocked: ${outcome.message}` } as object,
+        },
+      });
+    }
+  }
+
   await db.auditLog.create({
     data: {
       action: "verification-run",

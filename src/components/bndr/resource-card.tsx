@@ -1,5 +1,6 @@
 "use client";
 
+import { ResourceSources } from "./resource-sources";
 import { motion } from "framer-motion";
 import {
   Phone,
@@ -134,7 +135,7 @@ export function ResourceCard({
 
   const share = (event: React.MouseEvent<HTMLButtonElement>) => {
     stop(event);
-    const text = `${resource.name}\n${resource.description ?? ""}\n${phoneDisplay ? "Phone: " + phoneDisplay : ""}\n${resource.email ? "Email: " + resource.email : ""}\n${resource.website ? "Web: " + resource.website : ""}\n\nVia ResourceCite by BNDR LLC`;
+    const text = `${resource.name}\n${resource.description ?? ""}\n${phoneDisplay ? "Phone: " + phoneDisplay : ""}\n${resource.email ? "Email: " + resource.email : ""}\n${resource.website ? "Web: " + resource.website : ""}\n\nVia ResourceCite™ by BNDR LLC`;
     if (navigator.share) {
       navigator.share({ title: resource.name, text }).catch(() => {});
     } else {
@@ -161,6 +162,11 @@ export function ResourceCard({
           <Badge variant="outline" className="bndr-card-category border-primary/25 bg-primary/8 text-[10px] font-semibold text-foreground/85">
             {catName}
           </Badge>
+          {!resource.verified ? (
+            <Badge variant="outline" className="border-amber-500/40 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+              Not verified
+            </Badge>
+          ) : null}
           {resource.acronym ? (
             <Badge variant="secondary" className="bndr-card-acronym bg-secondary/30 font-mono text-[10px] uppercase tracking-wide text-foreground/85">
               {resource.acronym}
@@ -216,6 +222,8 @@ export function ResourceCard({
           <Highlight text={resource.description} query={query} />
         </p>
       ) : null}
+
+      <ResourceSources resource={resource} className="mt-2" />
 
       {/* Private user-state indicators are separated from public resource facts. */}
       {followUpNeeded || contactLogCount > 0 || defaultContactMethod || rating > 0 || hasNote ? (

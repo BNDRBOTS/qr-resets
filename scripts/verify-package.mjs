@@ -56,6 +56,10 @@ const required = [
   "scripts/controlled-verification-e2e.mjs",
   "verifier/resource_verifier_core.py",
   "verifier/requirements.txt",
+  "verifier/ingest.py",
+  "verifier/guarded_run.py",
+  "src/lib/public-visibility.ts",
+  "src/lib/publish-result.ts",
   "Dockerfile",
   ".dockerignore",
   "tests/export-safety.test.mjs",
@@ -144,7 +148,7 @@ if (qrContentHash !== EXPECTED_QR_CONTENT_SHA256) {
 }
 
 const siteSwitcher = readFileSync(join(root, "src/components/shared/site-switcher.tsx"), "utf8");
-if (!siteSwitcher.includes('label: "ResourceCite"') || !siteSwitcher.includes('label: "QR Resets™"')) {
+if (!siteSwitcher.includes('label: "ResourceCite™"') || !siteSwitcher.includes('label: "QR Resets™"')) {
   fail("Dual-view switcher labels are missing");
 }
 const siteRouter = readFileSync(join(root, "src/components/shared/site-router.tsx"), "utf8");
@@ -192,7 +196,7 @@ for (const table of ["QrResetRequest", "QrRequestReview", "QrResetCase", "QrDona
   }
 }
 const healthRoute = readFileSync(join(root, "src/app/api/health/route.ts"), "utf8");
-if (!healthRoute.includes("db.datasetImport.findUnique") || !healthRoute.includes("sourceDatasetHash: EXPECTED_DATASET_SHA256") || !healthRoute.includes("datasetReady") || !healthRoute.includes("persistenceReady()") || !healthRoute.includes("verifierReady()") || !healthRoute.includes("adminConfigured()") || !healthRoute.includes("const ready = dbReady && datasetReady && persistence && verifier;") || !healthRoute.includes("status: ready ? 200 : 503")) {
+if (!healthRoute.includes("db.datasetImport.findUnique") || !healthRoute.includes("datasetReady") || !healthRoute.includes("persistenceReady()") || !healthRoute.includes("verifierReady()") || !healthRoute.includes("adminConfigured()") || !healthRoute.includes("const ready = dbReady && datasetReady && persistence && verifier;") || !healthRoute.includes("status: ready ? 200 : 503")) {
   fail("Health endpoint is not a real DB + dataset + durable-persistence readiness gate with non-blocking admin diagnostics");
 }
 if (healthRoute.includes("dbReady && datasetReady && persistence && verifier && admin")) {
@@ -402,6 +406,12 @@ if (/\.deleteMany\s*\(/.test(seedScript)) {
 }
 if (!seedScript.includes("tx.resource.upsert") || !seedScript.includes("tx.category.upsert") || !seedScript.includes("tx.datasetImport.upsert")) {
   fail("Deployment seed is not additive/idempotent for packaged rows");
+}
+if (!seedScript.includes("if (prior)") || seedScript.includes("matchingRows === payload.resources.length")) {
+  fail("Packaged dataset seed is not bootstrap-only after the immutable import marker exists");
+}
+if (healthRoute.includes("sourceDatasetHash: EXPECTED_DATASET_SHA256")) {
+  fail("Health incorrectly treats mutable live baseline rows as a deploy-time invariant");
 }
 
 const resourceService = readFileSync(join(root, "src/lib/resource-service.ts"), "utf8");

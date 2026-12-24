@@ -19,9 +19,9 @@ test("canonical dataset remains exactly 114 packaged resources", () => {
 test("dual-view router keeps ResourceCite and QR Resets in one app", () => {
   const switcher = read("src/components/shared/site-switcher.tsx");
   const router = read("src/components/shared/site-router.tsx");
-  assert.match(switcher, /label: "ResourceCite"/);
+  assert.match(switcher, /label: "ResourceCite™"/);
   assert.match(switcher, /label: "QR Resets™"/);
-  assert.match(switcher, /compact \? info\.short : info\.label/);
+  assert.match(switcher, /<BrandName name=\{info\.short\b/);
   assert.match(router, /<Directory \/>/);
   assert.match(router, /<QrSite \/>/);
 });
@@ -62,8 +62,9 @@ test("production runtime packages and preflights the bundled Python verifier", (
 test("Railway initializes durable local storage at service start and uses real health path", () => {
   const railway = read("railway.toml");
   const pkg = JSON.parse(read("package.json"));
-  assert.match(railway, /builder = "railpack"/);
-  assert.match(railway, /buildCommand = "npm run build"/);
+  assert.match(railway, /builder = "DOCKERFILE"/);
+  // With the Dockerfile builder the production gate lives in the image build.
+  assert.match(read("Dockerfile"), /^RUN npm run build$/m);
   assert.doesNotMatch(railway, /preDeployCommand/);
   assert.match(railway, /healthcheckPath = "\/api\/health"/);
   assert.equal(pkg.scripts.start, "node scripts/start-production.mjs");
@@ -72,21 +73,24 @@ test("Railway initializes durable local storage at service start and uses real h
   assert.match(read("scripts/start-production.mjs"), /\["db", "push"/);
 });
 
-test("deployment seed is additive and canonical health check is data-backed", () => {
+test("deployment seed bootstraps once and health does not overwrite mutable live resource state", () => {
   const seed = read("scripts/seed-verified-resources.mjs");
   const health = read("src/app/api/health/route.ts");
   assert.doesNotMatch(seed, /\.deleteMany\s*\(/);
   assert.match(seed, /tx\.resource\.upsert/);
   assert.match(seed, /tx\.datasetImport\.upsert/);
+  assert.match(seed, /if \(prior\)/);
+  assert.doesNotMatch(seed, /matchingRows === payload\.resources\.length/);
   assert.match(health, /db\.datasetImport\.findUnique/);
-  assert.match(health, /sourceDatasetHash: EXPECTED_DATASET_SHA256/);
+  assert.doesNotMatch(health, /sourceDatasetHash: EXPECTED_DATASET_SHA256/);
   assert.match(health, /status: ready \? 200 : 503/);
 });
 
-test("Railway config uses current railpack builder and start-time volume initialization", () => {
+test("Railway config uses deterministic Docker builder and start-time volume initialization", () => {
   const railway = read("railway.toml");
-  assert.match(railway, /builder\s*=\s*"railpack"/);
-  assert.match(railway, /buildCommand\s*=\s*"npm run build"/);
+  assert.match(railway, /builder\s*=\s*"DOCKERFILE"/);
+  assert.match(railway, /dockerfilePath\s*=\s*"Dockerfile"/);
+  assert.doesNotMatch(railway, /buildCommand/);
   assert.doesNotMatch(railway, /preDeployCommand/);
   assert.match(railway, /startCommand\s*=\s*"npm run start"/);
   assert.match(railway, /healthcheckPath\s*=\s*"\/api\/health"/);
@@ -227,7 +231,7 @@ test("admin login uses persistent single-admin credentials with Railway bootstra
   assert.match(auth, /isAdminCredentialVersionCurrent\(token\)/);
   assert.match(adminPage, /getServerSession\(authOptions\)/);
   assert.match(adminRoute, /requireAdminRateLimited\(req, RATE_LIMITS\.resourceMutation\)/);
-  assert.match(adminRoute, /createResourceRecord\(parsed\.data, actor\)/);
+  assert.match(adminRoute, /createResourceRecord\(\{ \.\.\.parsed\.data, verified: false \}, actor\)/);
 });
 
 test("category contact coverage remains available internally but is not exposed by public category presentation", () => {
@@ -238,7 +242,8 @@ test("category contact coverage remains available internally but is not exposed 
   const types = read("src/lib/types.ts");
   assert.match(statsRoute, /categoryContactCoverage/);
   assert.match(statsRoute, /db\.resource\.groupBy/);
-  assert.match(statsRoute, /published:\s*true/);
+  assert.match(statsRoute, /pubFilter = PUBLIC_RESOURCE_WHERE/);
+  assert.match(read("src/lib/public-visibility.ts"), /published:\s*true/);
   assert.doesNotMatch(directory, /stats\?\.categoryContactCoverage/);
   assert.doesNotMatch(grid, /categoryContactCoverage|phonePercent|emailPercent|webPercent|Source-backed category/);
   assert.match(types, /categoryContactCoverage:/);

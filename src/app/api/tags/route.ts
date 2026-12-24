@@ -8,13 +8,14 @@
 
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { PUBLIC_RESOURCE_WHERE } from "@/lib/public-visibility";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const rows = await db.resource.findMany({
-      where: { published: true },
+      where: PUBLIC_RESOURCE_WHERE,
       select: { tags: true },
     });
 

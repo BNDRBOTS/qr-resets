@@ -1,14 +1,13 @@
-"use client";
-
-import { LinkStatusProvider } from "@/components/bndr/use-link-status";
+import type { Metadata } from "next";
+import { PublicShell } from "@/components/shared/public-shell";
 import { SiteRouter } from "@/components/shared/site-router";
-import { SkipToMain } from "@/components/shared/skip-to-main";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Page() {
   return (
-    <LinkStatusProvider>
-      <SkipToMain />
+    <PublicShell>
       <SiteRouter />
-    </LinkStatusProvider>
+    </PublicShell>
   );
 }

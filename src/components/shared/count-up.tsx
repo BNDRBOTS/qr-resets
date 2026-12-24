@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useInView, useMotionValue, animate } from "framer-motion";
 
 interface CountUpProps {
@@ -42,12 +42,12 @@ export function CountUp({
   const [display, setDisplay] = useState("0");
 
   // Format a number into the display string.
-  const format = (n: number) => {
+  const format = useCallback((n: number) => {
     const fixed = n.toFixed(decimals);
     const [intPart, decPart] = fixed.split(".");
     const withSep = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
     return `${prefix}${withSep}${decPart ? `.${decPart}` : ""}${suffix}`;
-  };
+  }, [prefix, decimals, separator, suffix]);
 
   useEffect(() => {
     if (!inView) return;
@@ -57,7 +57,7 @@ export function CountUp({
       onUpdate: (v) => setDisplay(format(v)),
     });
     return () => controls.stop();
-  }, [inView, to, duration, mv]);
+  }, [inView, to, duration, mv, format]);
 
   // Show the formatted target on first render (before animation) so the
   // content is visible even if JS/animation fails.

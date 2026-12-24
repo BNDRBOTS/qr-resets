@@ -1,12 +1,10 @@
-// Deterministic resource-document parsing and contact validation.
+// Field mapping and contact validation. Documents are read by verifier/ingest.py.
 // Regexes locate candidates only; dedicated parsers/validators decide validity.
 
-import { XMLParser } from "fast-xml-parser";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
-import { remark } from "remark";
 import validator from "validator";
-
-export const RESOURCE_INPUT_FORMATS = ["txt", "markdown", "json", "xml"];
+import { classifyCategory } from "./ingestion-classifier.mjs";
+import { cleanPastedEmail, cleanPastedUrl, stripInvisible, textForMatching } from "./paste-cleanup.mjs";
 
 const CATEGORY_SLUGS = [
   "child-abduction",
@@ -24,20 +22,21 @@ const CATEGORY_SLUGS = [
   "housing-financial-aid",
 ];
 
+// Fallback for wording the weighted classifier cannot settle. First match wins.
 const CATEGORY_RULES = [
   ["child-abduction", /child abduction|missing child|custodial interference|kidnapp/i],
-  ["victim-rights-compensation", /victim rights|victim compensation|crime victim/i],
-  ["domestic-violence-family-violence", /domestic violence|family violence|child abuse|shelter/i],
+  ["victim-rights-compensation", /victim(?:'s|s'|s)? (?:rights|compensation)|crime victim/i],
+  ["domestic-violence-family-violence", /domestic violence|family violence|child abuse/i],
   ["family-advocacy-trauma-recovery", /trauma recovery|family advocacy|advocacy cent(?:er|re)/i],
   ["protective-parent-family-court", /protective parent|family court abuse/i],
   ["gaslighting-darvo-institutional-betrayal", /darvo|gaslighting|institutional betrayal|coercive control/i],
   ["parental-alienation-fathers-rights", /parental alienation|father'?s rights|equal parenting/i],
   ["legal-aid-court-access", /legal aid|court access|pro bono/i],
-  ["attorneys-firms", /law firm|attorney|lawyer/i],
+  ["attorneys-firms", /law firm|attorney(?!s?[- ]general\b)|lawyer/i],
   ["disability-medical-advocacy", /disability rights|patient advocacy|medical gaslighting/i],
-  ["victim-linked-programs", /voca|vawa|victim-linked|victim fund/i],
+  ["victim-linked-programs", /\bvoca\b|\bvawa\b|victim-linked|victim fund/i],
   ["lyme-co-infections", /lyme|babesia|co-infection/i],
-  ["housing-financial-aid", /housing|rental assistance|financial aid|grant|food assistance/i],
+  ["housing-financial-aid", /housing|rental assistance|financial aid|food assistance/i],
 ];
 
 const ALIASES = {
@@ -61,8 +60,6 @@ const ALIASES = {
   httpStatus: ["httpstatus", "statuscode", "httpcode"],
 };
 
-const EMAIL_CANDIDATE_RE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
-const URL_CANDIDATE_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const PHONE_CANDIDATE_RE = /(?:\+?1[\s./-]*)?(?:\(?\d{3}\)?[\s./-]*)\d{3}[\s./-]*\d{4}(?:\s*(?:x|ext\.?|extension)\s*\d+)?|\b1[\s-]*800[\s-]*[A-Z0-9-]{7,}\b/gi;
 
 export class ResourceDocumentError extends Error {
@@ -71,50 +68,6 @@ export class ResourceDocumentError extends Error {
     this.name = "ResourceDocumentError";
     this.code = code;
   }
-}
-
-export function detectResourceFormat(content, filename = "") {
-  const ext = filename.trim().toLowerCase().split(".").pop();
-  if (ext === "json") return "json";
-  if (ext === "xml") return "xml";
-  if (ext === "md" || ext === "markdown") return "markdown";
-  if (ext === "txt") return "txt";
-  const trimmed = String(content ?? "").trimStart();
-  if (trimmed.startsWith("{") || trimmed.startsWith("[")) return "json";
-  if (trimmed.startsWith("<")) return "xml";
-  if (/^(?:#{1,6}\s|[-*+]\s|>\s)/m.test(trimmed)) return "markdown";
-  return "txt";
-}
-
-export function parseResourceDocument(content, requestedFormat, options = {}) {
-  const text = String(content ?? "");
-  if (!text.trim()) {
-    throw new ResourceDocumentError("EMPTY_INPUT", "Resource input is empty.");
-  }
-  const format = requestedFormat || detectResourceFormat(text, options.filename);
-  if (!RESOURCE_INPUT_FORMATS.includes(format)) {
-    throw new ResourceDocumentError("UNSUPPORTED_FORMAT", `Unsupported resource input format: ${format}`);
-  }
-
-  let candidates;
-  try {
-    if (format === "json") candidates = parseJsonDocument(text);
-    else if (format === "xml") candidates = parseXmlDocument(text);
-    else if (format === "markdown") candidates = parseMarkdownDocument(text, options.multiple !== false);
-    else candidates = parseTextDocument(text, options.multiple !== false);
-  } catch (error) {
-    if (error instanceof ResourceDocumentError) throw error;
-    throw new ResourceDocumentError(
-      "MALFORMED_INPUT",
-      error instanceof Error ? error.message : "The resource document is malformed.",
-    );
-  }
-
-  const mapped = candidates.map(tolerantResourceMapping).filter((candidate) => Object.keys(candidate).length > 0);
-  if (mapped.length === 0) {
-    throw new ResourceDocumentError("NO_RESOURCE_CANDIDATES", "No resource records were found in the input.");
-  }
-  return { format, candidates: options.multiple === false ? mapped.slice(0, 1) : mapped };
 }
 
 export function tolerantResourceMapping(source) {
@@ -143,7 +96,7 @@ export function canonicalizeResourceCandidate(candidate) {
     category,
     subcategory: cleanNullable(value.subcategory),
     phoneRaw: cleanNullable(value.phoneRaw),
-    email: cleanNullable(value.email)?.toLowerCase() ?? null,
+    email: cleanNullable(cleanPastedEmail(cleanString(value.email)))?.toLowerCase() ?? null,
     address: cleanNullable(value.address),
     website: normalizeWebsiteCandidate(value.website),
     tags: normalizeTags(value.tags),
@@ -192,13 +145,15 @@ export function validateContactCandidates(canonical) {
   }
 
   if (canonical.phoneRaw) {
-    const phoneText = canonical.phoneRaw.replace(/[‐‑‒–—−]/g, "-");
+    const phoneText = stripInvisible(canonical.phoneRaw).replace(/[‐‑‒–—−]/g, "-");
     const candidates = phoneText.match(PHONE_CANDIDATE_RE) ?? [];
     const valid = [];
     for (const raw of candidates) {
       const phone = parsePhoneCandidate(raw);
       if (phone && !valid.includes(phone)) valid.push(phone);
     }
+    const shortCode = phoneText.match(/(?:^|[/|;:]\s*|\b(?:call|dial|text)\s+)(988|211|741741)(?![\w-])/i)?.[1];
+    if (shortCode && !valid.includes(shortCode)) valid.push(shortCode);
     if (valid.length === 0) issues.push("invalid_phone");
     else phoneNormalized = valid.join(" | ");
   }
@@ -267,117 +222,6 @@ export function gateResourcePublication({
   };
 }
 
-function parseJsonDocument(text) {
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new ResourceDocumentError("MALFORMED_JSON", "The JSON input is malformed.");
-  }
-  return extractCandidateObjects(parsed);
-}
-
-function parseXmlDocument(text) {
-  let parsed;
-  try {
-    parsed = new XMLParser({
-      ignoreAttributes: false,
-      attributeNamePrefix: "",
-      trimValues: true,
-      parseTagValue: false,
-      allowBooleanAttributes: true,
-    }).parse(text);
-  } catch {
-    throw new ResourceDocumentError("MALFORMED_XML", "The XML input is malformed.");
-  }
-  return extractCandidateObjects(parsed);
-}
-
-function parseMarkdownDocument(text, multiple) {
-  let tree;
-  try {
-    tree = remark().parse(text);
-  } catch {
-    throw new ResourceDocumentError("MALFORMED_MARKDOWN", "The Markdown input is malformed.");
-  }
-  if (!multiple) return [parseTextBlock(markdownNodeText(tree))];
-
-  const sections = [];
-  let current = null;
-  for (const node of tree.children ?? []) {
-    if (node.type === "heading") {
-      if (current) sections.push(current);
-      current = { name: markdownNodeText(node), body: [] };
-    } else if (current) {
-      current.body.push(markdownNodeText(node));
-    }
-  }
-  if (current) sections.push(current);
-  if (sections.length === 0) return parseTextDocument(markdownNodeText(tree), multiple);
-  return sections.map((section) => ({
-    ...parseTextBlock(section.body.filter(Boolean).join("\n")),
-    name: section.name,
-  }));
-}
-
-function parseTextDocument(text, multiple) {
-  if (!multiple) return [parseTextBlock(text)];
-  const blocks = text
-    .split(/(?:\r?\n){2,}|(?:^|\n)\s*---+\s*(?:\n|$)/)
-    .map((block) => block.trim())
-    .filter(Boolean);
-  return (blocks.length > 0 ? blocks : [text]).map(parseTextBlock);
-}
-
-function parseTextBlock(text) {
-  const lines = String(text).split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  const labels = {};
-  const unlabeled = [];
-  for (const line of lines) {
-    const match = line.match(/^([A-Za-z][A-Za-z0-9 _-]{1,32}):\s*(.+)$/);
-    if (match) labels[normalizeKey(match[1])] = match[2].trim();
-    else unlabeled.push(line);
-  }
-  const source = { ...labels };
-  const email = text.match(EMAIL_CANDIDATE_RE)?.[0];
-  const website = text.match(URL_CANDIDATE_RE)?.[0]?.replace(/[),.;]+$/g, "");
-  const phoneRaw = text.match(PHONE_CANDIDATE_RE)?.[0];
-  if (email && source.email == null) source.email = email;
-  if (website && source.website == null && source.url == null) source.website = website;
-  if (phoneRaw && source.phone == null && source.phoneraw == null) source.phoneRaw = phoneRaw;
-
-  const contactValues = [email, website, phoneRaw].filter(Boolean);
-  const content = unlabeled.filter((line) => !contactValues.some((value) => line.includes(value)));
-  if (source.name == null && source.organization == null && content[0]) source.name = content[0];
-  if (source.description == null && content.length > 1) source.description = content.slice(1).join("\n");
-  if (source.category == null) source.category = inferCategory(text);
-  return source;
-}
-
-function extractCandidateObjects(value) {
-  if (Array.isArray(value)) return value.filter(isObject);
-  if (!isObject(value)) return [];
-  for (const key of ["resources", "resource", "organizations", "organisations", "items", "records", "entries"]) {
-    const matched = Object.entries(value).find(([name]) => normalizeKey(name) === key);
-    if (!matched) continue;
-    if (Array.isArray(matched[1])) return matched[1].filter(isObject);
-    if (isObject(matched[1])) return [matched[1]];
-  }
-  if (looksLikeResource(value)) return [value];
-  const found = [];
-  for (const nested of Object.values(value)) {
-    if (Array.isArray(nested)) found.push(...nested.filter((item) => isObject(item) && looksLikeResource(item)));
-    else if (isObject(nested)) found.push(...extractCandidateObjects(nested));
-  }
-  return found;
-}
-
-function looksLikeResource(value) {
-  const keys = new Set(Object.keys(value).map(normalizeKey));
-  return ALIASES.name.some((key) => keys.has(key)) &&
-    Object.values(ALIASES).flat().some((key) => key !== "name" && keys.has(key));
-}
-
 function flattenPrimitiveEntries(value, depth = 0) {
   if (!isObject(value) || depth > 4) return [];
   const entries = [];
@@ -392,16 +236,6 @@ function flattenPrimitiveEntries(value, depth = 0) {
   return entries;
 }
 
-function markdownNodeText(node) {
-  if (!node || typeof node !== "object") return "";
-  if (typeof node.value === "string") return node.value;
-  const childText = Array.isArray(node.children)
-    ? node.children.map(markdownNodeText).filter(Boolean).join(node.type === "root" ? "\n" : " ")
-    : "";
-  if (node.type === "link" && typeof node.url === "string") return `${childText} ${node.url}`.trim();
-  return childText;
-}
-
 function canonicalCategory(value, fallbackText) {
   const raw = cleanString(value).toLowerCase();
   if (CATEGORY_SLUGS.includes(raw)) return raw;
@@ -411,11 +245,12 @@ function canonicalCategory(value, fallbackText) {
 }
 
 function inferCategory(text) {
-  return CATEGORY_RULES.find(([, pattern]) => pattern.test(String(text)))?.[0] ?? "";
+  const source = textForMatching(text);
+  return classifyCategory(source).slug || (CATEGORY_RULES.find(([, pattern]) => pattern.test(source))?.[0] ?? "");
 }
 
 function normalizeWebsiteCandidate(value) {
-  const raw = cleanNullable(value);
+  const raw = cleanNullable(cleanPastedUrl(cleanString(value)));
   if (!raw || raw.toLowerCase().startsWith("mailto:")) return null;
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
@@ -469,7 +304,7 @@ function cleanNullable(value) {
 }
 
 function identityToken(value) {
-  return cleanString(value).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return stripInvisible(cleanString(value)).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function normalizeKey(value) {
@@ -478,4 +313,10 @@ function normalizeKey(value) {
 
 function isObject(value) {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Category slug from the wording, or null when nothing in it says which. */
+export function inferCategorySlug(...texts) {
+  const slug = inferCategory(texts.filter(Boolean).join(" "));
+  return slug ? String(slug) : null;
 }

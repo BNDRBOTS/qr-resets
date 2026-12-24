@@ -9,7 +9,6 @@
 
 import { BookmarkCheck, Clock, ArrowLeftRight, X } from "lucide-react";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 
 interface QuickAccessProps {
   savedCount: number;
@@ -87,7 +86,7 @@ export function QuickAccess({
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="ml-1 flex size-6 items-center justify-center rounded-lg text-muted-foreground/50 transition-colors hover:bg-muted/60 hover:text-foreground"
+          className="ml-1 flex size-6 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
           aria-label="Dismiss quick access"
         >
           <X className="h-3.5 w-3.5" aria-hidden />

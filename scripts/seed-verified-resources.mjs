@@ -10,6 +10,7 @@ import {
   tolerantResourceMapping,
   validateContactCandidates,
 } from "../src/lib/resource-ingestion-core.mjs";
+import { evidenceUpdate, isDecided, removedCandidates } from "../src/lib/listing-evidence.mjs";
 
 const EXPECTED_SOURCE_SHA256 = "5e9a8438ee652c9be5b44fb781a2ba94db9dafffddcc720c254bc291aab2d72b";
 const db = new PrismaClient();
@@ -48,6 +49,39 @@ function resourceData(row, datasetHash, now) {
     createdAt: asDate(row.createdAt, now),
     updatedAt: asDate(row.updatedAt, now),
   };
+}
+
+/** Runs once per evidence revision, so later admin edits are never undone. */
+async function applyListingEvidence(rows) {
+  const text = await readFile(path.join(root, "src", "lib", "listing-evidence.json"), "utf8");
+  const datasetHash = `evidence:${createHash("sha256").update(text).digest("hex")}`;
+  if (await db.datasetImport.findUnique({ where: { datasetHash } })) return;
+  const { entries } = JSON.parse(text);
+  const packaged = new Map(rows.map((row) => [row.id, row]));
+  let changed = 0;
+  await db.$transaction(async (tx) => {
+    for (const entry of entries) {
+      const row = await tx.resource.findUnique({ where: { id: entry.id } });
+      if (!row) continue;
+      const data = evidenceUpdate(entry, row, packaged.get(entry.id), { decided: await isDecided(tx, row) });
+      if (!data) continue;
+      await tx.resource.update({ where: { id: entry.id }, data });
+      await tx.auditLog.create({
+        data: {
+          action: "listing-evidence",
+          actor: "deployment",
+          resourceId: entry.id,
+          summary: `Applied checked source evidence to ${entry.name}`,
+          details: JSON.stringify({ fields: Object.keys(data), sources: entry.sources }),
+        },
+      });
+      changed += 1;
+    }
+    await tx.datasetImport.create({
+      data: { datasetHash, filename: "listing-evidence.json", rowCount: changed, mode: "evidence" },
+    });
+  }, { timeout: 120000 });
+  console.log(`Applied listing evidence to ${changed} listings.`);
 }
 
 try {
@@ -97,16 +131,15 @@ try {
     );
   }
 
-  const [prior, matchingRows] = await Promise.all([
-    db.datasetImport.findUnique({ where: { datasetHash } }),
-    db.resource.count({ where: { sourceDatasetHash: datasetHash } }),
-  ]);
+  const prior = await db.datasetImport.findUnique({ where: { datasetHash } });
 
-  // Idempotent deploys must never wipe administrator-added resources, QR data,
-  // verification history, or audit history. If the canonical source rows for
-  // this exact hash are already present, the seed is complete.
-  if (prior && matchingRows === payload.resources.length) {
-    console.log(`Source dataset already current (${datasetHash}, ${prior.rowCount} rows).`);
+  // The packaged dataset is a bootstrap, not an ongoing reconciliation source.
+  // Once this exact immutable baseline has been recorded as imported, the
+  // persistent database is authoritative: reviewed edits/deletes must survive
+  // every restart and deploy instead of being silently resurrected here.
+  if (prior) {
+    await applyListingEvidence(payload.resources);
+    console.log(`Source dataset already bootstrapped (${datasetHash}, ${prior.rowCount} rows).`);
     await db.$disconnect();
     process.exit(0);
   }
@@ -141,7 +174,11 @@ try {
 
     // Stable IDs let us update packaged source rows in place, preserving their
     // related audit/verification history rather than delete/recreate cycles.
+    // A listing somebody edited, hid or removed stays that way.
+    const seenBefore = await removedCandidates(tx);
     for (const row of payload.resources) {
+      const current = await tx.resource.findUnique({ where: { id: row.id } });
+      if (current ? await isDecided(tx, current) : seenBefore.has(row.id)) continue;
       const data = resourceData(row, datasetHash, now);
       await tx.resource.upsert({
         where: { id: row.id },
@@ -180,6 +217,8 @@ try {
       },
     });
   }, { timeout: 120000 });
+
+  await applyListingEvidence(payload.resources);
 
   const sourceVerified = payload.resources.filter((row) => row.verified === true).length;
   console.log(`Applied source dataset ${datasetHash}: ${payload.resources.length} rows (${sourceVerified} source-verified).`);

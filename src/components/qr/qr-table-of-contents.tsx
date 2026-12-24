@@ -59,7 +59,7 @@ export function QrTableOfContents() {
                 <span className="flex-1 text-sm font-medium text-foreground/90 group-hover:text-foreground">
                   {item.label}
                 </span>
-                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground/50 transition-all group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
+                <ArrowRight className="size-3.5 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden />
               </button>
             ))}
           </div>

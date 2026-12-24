@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 export default function GlobalError({ reset }: { reset: () => void }) {
   return (
     <main className="min-h-screen bg-background px-6 py-24 text-foreground">
@@ -17,12 +19,12 @@ export default function GlobalError({ reset }: { reset: () => void }) {
           >
             Retry
           </button>
-          <a
+          <Link
             href="/"
             className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             ← Back to ResourceCite
-          </a>
+          </Link>
         </div>
       </div>
     </main>

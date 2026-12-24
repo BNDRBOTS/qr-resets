@@ -340,3 +340,11 @@ test("admin api client exposes snapshot list, capture, and dry-runnable restore"
   const dashboard = read("src/components/bndr/admin-dashboard.tsx");
   assert.ok(dashboard.includes("AdminSnapshots"));
 });
+
+test("bulk import reports every row the publication gate holds back", () => {
+  const route = readFileSync(new URL("../src/app/api/admin/resources/import/route.ts", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../src/components/bndr/admin-bulk-import.tsx", import.meta.url), "utf8");
+  assert.match(route, /wouldStage[\s\S]*heldUnpublished/);
+  assert.match(route, /\.\.\.result, heldUnpublished/);
+  assert.match(ui, /warnHeld\(result\.heldUnpublished/);
+});

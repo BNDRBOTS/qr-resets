@@ -29,6 +29,8 @@ model Resource {
   priority          Int      @default(0)
   verified          Boolean  @default(false)
   published         Boolean  @default(false)
+  // Admin decision to show a card that has not passed verification.
+  adminOverride     Boolean  @default(false)
   sourceNote        String?
   piipassAt         DateTime? 
   piipassNotes      String?
@@ -370,4 +372,32 @@ model SiteCopyRevision {
 
   @@index([status, createdAt])
   @@index([publishedAt])
+}
+
+// Admin-written updates shown publicly at /blog.
+model BlogPost {
+  id           String    @id @default(cuid())
+  slug         String    @unique
+  title        String
+  subtitle     String?
+  body         String
+  coverMediaId String?
+  accent       String    @default("brand")
+  font         String    @default("sans")
+  tags         String    @default("")
+  status       String    @default("draft")
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+model BlogMedia {
+  id        String   @id @default(cuid())
+  filename  String
+  mime      String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
 }

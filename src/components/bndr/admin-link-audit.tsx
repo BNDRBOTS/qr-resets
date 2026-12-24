@@ -175,7 +175,7 @@ export function AdminLinkAudit({ onRan }: AdminLinkAuditProps) {
   const [filter, setFilter] = useState<UrlStatus | "all" | "flagged">("all");
   const [search, setSearch] = useState("");
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["url-verification"],
     queryFn: fetchUrlVerification,
   });
@@ -212,14 +212,14 @@ export function AdminLinkAudit({ onRan }: AdminLinkAuditProps) {
       toast.error("Re-check failed", { description: e.message }),
   });
 
-  const results = data?.results ?? [];
-  const byStatus = data?.byStatus ?? {
+  const results = useMemo(() => data?.results ?? [], [data]);
+  const byStatus = useMemo(() => data?.byStatus ?? {
     live: 0,
     dead: 0,
     uncertain: 0,
     "off-topic": 0,
     invalid: 0,
-  };
+  }, [data]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -551,10 +551,11 @@ export function AdminLinkAudit({ onRan }: AdminLinkAuditProps) {
       ) : !hasResults ? (
         <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/30 p-6 text-sm text-muted-foreground">
           <Info className="size-5 shrink-0 text-primary" aria-hidden />
-          No URL verification data yet. Click{" "}
-          <strong>&ldquo;Run verification&rdquo;</strong> to safely probe every
-          resource website. Results are cached on disk and recorded in the audit
-          log — no resource is modified or deleted.
+          <p>
+            No URL checks yet. They run automatically every day; choose{" "}
+            <strong>&ldquo;Run verification&rdquo;</strong> to check now. Results
+            are stored with an audit entry, and no resource is changed or deleted.
+          </p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="flex items-center gap-3 rounded-xl border border-border/60 bg-card/30 p-6 text-sm text-muted-foreground">
@@ -634,7 +635,7 @@ function ResultRow({
               href={result.website}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 truncate font-mono text-xs text-primary/90 hover:text-primary hover:underline"
+              className="inline-flex items-center gap-1 truncate font-mono text-xs text-primary hover:text-primary hover:underline"
             >
               <ExternalLink className="size-3 shrink-0" aria-hidden />
               <span className="truncate">
@@ -642,7 +643,7 @@ function ResultRow({
               </span>
             </a>
             {result.finalUrl ? (
-              <span className="truncate text-[11px] text-muted-foreground/70">
+              <span className="truncate text-[11px] text-muted-foreground">
                 →{" "}
                 {result.finalUrl
                   .replace(/^https?:\/\//, "")
@@ -657,7 +658,7 @@ function ResultRow({
             </p>
           ) : null}
           {result.note && result.note !== "ok" ? (
-            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground/80">
+            <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
               {result.note}
             </p>
           ) : null}

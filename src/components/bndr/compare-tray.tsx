@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeftRight, X, ChevronUp } from "lucide-react";
+import { ArrowLeftRight, X,} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Resource } from "@/lib/types";
@@ -60,7 +60,7 @@ export function CompareTray({ items, max, onOpen, onRemove, onClear }: CompareTr
                   type="button"
                   onClick={() => onRemove(r)}
                   aria-label={`Remove ${r.name} from comparison`}
-                  className="shrink-0 rounded-full p-0.5 text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive"
+                  className="shrink-0 rounded-full p-0.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                 >
                   <X className="size-3" aria-hidden />
                 </button>
@@ -94,7 +94,7 @@ export function CompareTray({ items, max, onOpen, onRemove, onClear }: CompareTr
               type="button"
               onClick={onClear}
               aria-label="Clear comparison tray"
-              className="rounded-full p-1.5 text-muted-foreground/60 transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
             >
               <X className="size-4" aria-hidden />
             </button>

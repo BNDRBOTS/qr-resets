@@ -40,6 +40,9 @@ export default async function AdminPage() {
             <span className="hidden text-xs text-muted-foreground sm:inline">
               {userEmail}
             </span>
+            <Link href="/admin/blog" className="text-sm font-medium text-muted-foreground hover:text-foreground">
+              Blog editor
+            </Link>
             <AdminSignOut />
           </div>
         </div>

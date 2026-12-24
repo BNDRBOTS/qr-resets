@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { CATEGORIES } from "@/lib/types";
+import { PUBLIC_RESOURCE_WHERE } from "@/lib/public-visibility";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET() {
     const grouped = await db.resource.groupBy({
       by: ["category"],
       _count: { _all: true },
-      where: { published: true },
+      where: PUBLIC_RESOURCE_WHERE,
     });
     const counts = new Map<string, number>();
     for (const g of grouped) {

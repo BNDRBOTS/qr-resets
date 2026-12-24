@@ -23,10 +23,13 @@ import {
   SheetTrigger,
   SheetClose,
 } from "@/components/ui/sheet";
-import { LegalModal, type LegalKind } from "./legal-modals";
+import type { LegalKind } from "@/lib/panels";
 import { BndrLogo } from "./bndr-logo";
 import { ThemeToggle } from "./theme-toggle";
 import { SiteSwitcher } from "@/components/shared/site-switcher";
+import { BrandName } from "@/components/shared/brand-name";
+import { openPanel } from "@/lib/panels";
+import { Settings } from "lucide-react";
 
 interface SiteHeaderProps {
   onJump: (id: string) => void;
@@ -63,11 +66,12 @@ function WordmarkLogo({ onClick }: { onClick?: () => void }) {
       type="button"
       onClick={onClick}
       className="inline-flex shrink-0 items-center gap-2 rounded-md text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/55"
-      aria-label="BNDR Resource Site — back to top"
+      aria-label="BNDR ResourceCite™ — back to top"
+      data-brand="resourcecite"
     >
       <BndrLogo size={46} />
       <span className="hidden whitespace-nowrap text-base font-semibold tracking-tight sm:inline">
-        Resource Site
+        <BrandName name="ResourceCite" />
       </span>
     </button>
   );
@@ -106,20 +110,18 @@ export function SiteHeader({
   goalMet = false,
 }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [legal, setLegal] = useState<LegalKind | null>(null);
 
   const handleNav = (item: (typeof NAV)[number]) => {
     setMobileOpen(false);
     if (item.kind === "section") {
       onJump(item.target);
     } else {
-      setLegal(item.target as LegalKind);
+      openPanel(item.target as LegalKind);
     }
   };
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-border/60 bg-background/70 backdrop-blur-xl">
-      <div className="bndr-gradient-line absolute inset-x-0 bottom-0 h-px" />
       <div className="container mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center">
           <WordmarkLogo onClick={() => onJump("top")} />
@@ -175,7 +177,7 @@ export function SiteHeader({
               ) : null}
               {annotatedCount > 0 ? (
                 <span
-                  className="ml-0.5 inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary/70"
+                  className="ml-0.5 inline-flex items-center gap-0.5 rounded-full bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary"
                   title={`${annotatedCount} with notes or ratings`}
                   aria-label={`${annotatedCount} resources have notes or ratings`}
                 >
@@ -250,7 +252,7 @@ export function SiteHeader({
                       stroke="currentColor"
                       strokeWidth="2.5"
                       strokeLinecap="round"
-                      className={cn(goalProgress >= 80 ? "text-primary" : "text-primary/70")}
+                      className={cn(goalProgress >= 80 ? "text-primary" : "text-primary")}
                       strokeDasharray={`${2 * Math.PI * 8}`}
                       strokeDashoffset={`${2 * Math.PI * 8 * (1 - goalProgress / 100)}`}
                     />
@@ -302,6 +304,7 @@ export function SiteHeader({
             </Button>
           ) : null}
           <SiteSwitcher compact />
+          <ThemeToggle />
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button
@@ -313,12 +316,12 @@ export function SiteHeader({
                 <Menu className="size-4" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-72 bg-background/95">
+            <SheetContent aria-describedby={undefined} side="right" className="w-72 bg-background/95">
               <SheetHeader>
                 <SheetTitle asChild>
                   <div className="flex items-center gap-2 pt-2">
                     <BndrLogo size={46} />
-                    <span className="whitespace-nowrap text-base font-semibold tracking-tight">Resource Site</span>
+                    <BrandName name="ResourceCite" className="text-base font-semibold tracking-tight" />
                   </div>
                 </SheetTitle>
               </SheetHeader>
@@ -406,8 +409,13 @@ export function SiteHeader({
                 ) : null}
                 <div className="my-2 h-px bg-border/70" aria-hidden="true" />
                 <div className="flex items-center justify-end gap-2 px-1">
+                  <SheetClose asChild>
+                    <Button type="button" variant="ghost" size="sm" className="mr-auto text-muted-foreground hover:text-primary" onClick={() => openPanel("settings")}>
+                      <Settings className="size-4" aria-hidden />
+                      Settings &amp; help
+                    </Button>
+                  </SheetClose>
                   <AdminLink />
-                  <ThemeToggle />
                 </div>
               </nav>
             </SheetContent>
@@ -415,11 +423,6 @@ export function SiteHeader({
         </div>
       </div>
 
-      <LegalModal
-        kind={(legal ?? "about") as LegalKind}
-        open={legal !== null}
-        onOpenChange={(o) => !o && setLegal(null)}
-      />
     </header>
   );
 }
