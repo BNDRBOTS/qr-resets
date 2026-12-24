@@ -129,7 +129,6 @@ export function ContactLogTimeline({
     const key = `${resourceId}:${defaultMethod ?? ""}`;
     if (key !== prevKeyRef.current) {
       prevKeyRef.current = key;
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setMethod(defaultMethod ?? "phone");
     }
   }, [resourceId, defaultMethod]);

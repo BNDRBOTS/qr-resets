@@ -61,7 +61,6 @@ export default async function BlogArticle({ params }: { params: Promise<{ slug: 
           <ShareButton title={post.title} />
         </div>
         {post.coverMediaId ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img src={`/blog/media/${post.coverMediaId}`} alt="" className="mt-6 w-full rounded-2xl" />
         ) : null}
         <div className="mt-8 text-base sm:text-lg">

@@ -1,6 +1,5 @@
 "use client";
 
-import { QR_BRAND } from "@/lib/qr-resets-content";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BndrLogo } from "@/components/bndr/bndr-logo";

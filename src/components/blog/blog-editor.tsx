@@ -177,7 +177,6 @@ export function BlogEditor() {
             <Input id="post-cover" type="file" accept="image/png,image/jpeg,image/gif,image/webp" onChange={(event) => { void upload(event.target.files?.[0], true); event.target.value = ""; }} />
             {form.coverMediaId ? (
               <div className="flex items-center gap-3 pt-2">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/blog/media/${form.coverMediaId}`} alt="Current cover" className="h-16 rounded-lg" />
                 <Button type="button" variant="ghost" size="sm" onClick={() => set("coverMediaId", null)}>Remove cover</Button>
               </div>

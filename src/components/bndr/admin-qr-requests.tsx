@@ -168,7 +168,7 @@ export function AdminQrRequests() {
     onError: (error: Error) => toast.error("Review failed", { description: error.message }),
   });
 
-  const requests = query.data?.requests ?? [];
+  const requests = useMemo(() => query.data?.requests ?? [], [query.data]);
   const openCount = useMemo(
     () => requests.filter((r) => !["declined", "withdrawn", "closed"].includes(r.status)).length,
     [requests],

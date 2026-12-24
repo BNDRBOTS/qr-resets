@@ -224,7 +224,7 @@ export function SearchAutocomplete({
             {/* Categories */}
             {suggestions.categories.length > 0 ? (
               <SuggestionGroup label="Categories">
-                {suggestions.categories.map((c, i) => {
+                {suggestions.categories.map((c) => {
                   const idx = flat.findIndex(
                     (f) => f.kind === "category" && f.data.slug === c.slug,
                   );

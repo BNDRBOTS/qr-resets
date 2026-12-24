@@ -41,7 +41,10 @@ const VERIFY_BATCH_SIZE = 25;
 
 /** Only the fields the verifier reads; upload bookkeeping stays out of it. */
 function verifierInput(source: JsonRecord): JsonRecord {
-  const { rawText, ingestIssues, uploadLine, ...rest } = source;
+  const rest = { ...source };
+  delete rest.rawText;
+  delete rest.ingestIssues;
+  delete rest.uploadLine;
   return rest;
 }
 

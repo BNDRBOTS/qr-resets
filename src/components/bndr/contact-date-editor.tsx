@@ -94,6 +94,7 @@ export function ContactDateEditor({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             className="h-8 w-auto flex-none border-border/60 bg-background/60 text-xs text-foreground focus:border-primary/40"
+            aria-label={`Last contacted date for ${resourceName}`}
           />
           <button
             type="button"
@@ -134,6 +135,7 @@ export function ContactDateEditor({
       >
         <Calendar className="size-3.5 shrink-0 text-primary" aria-hidden />
         <span className="text-[11px] text-muted-foreground">Last contacted:</span>
+        <span className="sr-only">{resourceName}</span>
         <span className="text-xs font-medium text-foreground">
           {formatDateDisplay(date)}
         </span>
@@ -162,7 +164,8 @@ export function ContactDateEditor({
       className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-dashed border-border/50 px-2.5 py-1.5 text-[11px] text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
     >
       <CalendarPlus className="size-3" aria-hidden />
-      Track last contact date
+      <span>Track last contact date</span>
+      <span className="sr-only">for {resourceName}</span>
     </button>
   );
 }

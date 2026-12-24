@@ -95,13 +95,27 @@ def strip_markup(text: str) -> str:
 
 
 def trim_url(u: str) -> str:
-    u = u.rstrip(".,;:!?*_>\"'")
+    u = u.rstrip(".,;:!?*_>\"'\u2018\u2019\u201c\u201d\u201e\u00bb\u2026")
     while u.endswith(")") and u.count("(") < u.count(")"):
         u = u[:-1].rstrip(".,;:!?")
     return u
 
 
+def scan_copy(text: str) -> str:
+    """What the contact patterns read. Stored text is never changed.
+
+    Word and PDF add invisible characters, curly quotes, and typographic hyphens
+    and dashes. Other dashes are only unified between digits, so that URL paths
+    which really contain one are left alone.
+    """
+    text = re.sub("[\u00ad\u2060\ufeff\u200b]", "", text)
+    text = re.sub("[\u2010\u2011]", "-", text)
+    text = re.sub("(?<=\\d)([^\\S\\n]?)[\u2012-\u2015\u2212]([^\\S\\n]?)(?=\\d)", r"\1-\2", text)
+    return re.sub("[\u201c\u201d\u201e\u00ab\u00bb]", '"', text)
+
+
 def find_contacts(text: str) -> dict[str, list[str]]:
+    text = scan_copy(text)
     emails = EMAIL_RE.findall(text)
     links = [m.group(2) for m in LINK_MD_RE.finditer(text)]
     scrub = LINK_MD_RE.sub(lambda m: " " + m.group(1) + " ", text)
@@ -750,7 +764,8 @@ def split_inline(body: str) -> tuple[str, str]:
     bold = re.match(r"^\s*(\*\*|__)(.+?)\1\s*[:\-–—|]?\s*(.*)$", body)
     if bold:
         return strip_markup(bold.group(2)).rstrip(":"), bold.group(3)
-    parts = re.split(r"\s+[-–—]\s+|\s*[|–—]\s*|:\s+|;\s+|,\s+(?=(?:\(?\d{3}|https?:|www\.|[\w.+-]+@))|\s+(?=https?://|www\.|\(\d{3}\))", body, maxsplit=1)
+    # A dash between two digits is part of a number, not a name/details separator.
+    parts = re.split(r"\s+[-–—]\s+|\s*(?:\||(?<!\d)[–—]|[–—](?!\d))\s*|:\s+|;\s+|,\s+(?=(?:\(?\d{3}|https?:|www\.|[\w.+-]+@))|\s+(?=https?://|www\.|\(\d{3}\))", body, maxsplit=1)
     title = strip_markup(parts[0])
     if EMAIL_RE.search(title) or URL_RE.fullmatch(title) or PHONE_RE.fullmatch(title):
         return "", body

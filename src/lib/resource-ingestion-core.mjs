@@ -3,6 +3,8 @@
 
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import validator from "validator";
+import { classifyCategory } from "./ingestion-classifier.mjs";
+import { cleanPastedEmail, cleanPastedUrl, stripInvisible, textForMatching } from "./paste-cleanup.mjs";
 
 const CATEGORY_SLUGS = [
   "child-abduction",
@@ -20,10 +22,11 @@ const CATEGORY_SLUGS = [
   "housing-financial-aid",
 ];
 
+// Fallback for wording the weighted classifier cannot settle. First match wins.
 const CATEGORY_RULES = [
   ["child-abduction", /child abduction|missing child|custodial interference|kidnapp/i],
   ["victim-rights-compensation", /victim rights|victim compensation|crime victim/i],
-  ["domestic-violence-family-violence", /domestic violence|family violence|child abuse|shelter/i],
+  ["domestic-violence-family-violence", /domestic violence|family violence|child abuse/i],
   ["family-advocacy-trauma-recovery", /trauma recovery|family advocacy|advocacy cent(?:er|re)/i],
   ["protective-parent-family-court", /protective parent|family court abuse/i],
   ["gaslighting-darvo-institutional-betrayal", /darvo|gaslighting|institutional betrayal|coercive control/i],
@@ -31,9 +34,9 @@ const CATEGORY_RULES = [
   ["legal-aid-court-access", /legal aid|court access|pro bono/i],
   ["attorneys-firms", /law firm|attorney|lawyer/i],
   ["disability-medical-advocacy", /disability rights|patient advocacy|medical gaslighting/i],
-  ["victim-linked-programs", /voca|vawa|victim-linked|victim fund/i],
+  ["victim-linked-programs", /\bvoca\b|\bvawa\b|victim-linked|victim fund/i],
   ["lyme-co-infections", /lyme|babesia|co-infection/i],
-  ["housing-financial-aid", /housing|rental assistance|financial aid|grant|food assistance/i],
+  ["housing-financial-aid", /housing|rental assistance|financial aid|food assistance/i],
 ];
 
 const ALIASES = {
@@ -93,7 +96,7 @@ export function canonicalizeResourceCandidate(candidate) {
     category,
     subcategory: cleanNullable(value.subcategory),
     phoneRaw: cleanNullable(value.phoneRaw),
-    email: cleanNullable(value.email)?.toLowerCase() ?? null,
+    email: cleanNullable(cleanPastedEmail(cleanString(value.email)))?.toLowerCase() ?? null,
     address: cleanNullable(value.address),
     website: normalizeWebsiteCandidate(value.website),
     tags: normalizeTags(value.tags),
@@ -142,7 +145,7 @@ export function validateContactCandidates(canonical) {
   }
 
   if (canonical.phoneRaw) {
-    const phoneText = canonical.phoneRaw.replace(/[‐‑‒–—−]/g, "-");
+    const phoneText = stripInvisible(canonical.phoneRaw).replace(/[‐‑‒–—−]/g, "-");
     const candidates = phoneText.match(PHONE_CANDIDATE_RE) ?? [];
     const valid = [];
     for (const raw of candidates) {
@@ -242,11 +245,12 @@ function canonicalCategory(value, fallbackText) {
 }
 
 function inferCategory(text) {
-  return CATEGORY_RULES.find(([, pattern]) => pattern.test(String(text)))?.[0] ?? "";
+  const source = textForMatching(text);
+  return classifyCategory(source).slug || (CATEGORY_RULES.find(([, pattern]) => pattern.test(source))?.[0] ?? "");
 }
 
 function normalizeWebsiteCandidate(value) {
-  const raw = cleanNullable(value);
+  const raw = cleanNullable(cleanPastedUrl(cleanString(value)));
   if (!raw || raw.toLowerCase().startsWith("mailto:")) return null;
   return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
 }
@@ -300,7 +304,7 @@ function cleanNullable(value) {
 }
 
 function identityToken(value) {
-  return cleanString(value).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return stripInvisible(cleanString(value)).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 function normalizeKey(value) {
@@ -313,7 +317,6 @@ function isObject(value) {
 
 /** Category slug from the wording, or null when nothing in it says which. */
 export function inferCategorySlug(...texts) {
-  const value = texts.filter(Boolean).join(" ");
-  const match = CATEGORY_RULES.find(([, pattern]) => pattern.test(value));
-  return match ? String(match[0]) : null;
+  const slug = inferCategory(texts.filter(Boolean).join(" "));
+  return slug ? String(slug) : null;
 }

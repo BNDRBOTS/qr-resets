@@ -17,7 +17,6 @@ export function Markdown({ children }: { children: string }) {
             </a>
           ),
           // Uploaded and remote images share one responsive treatment.
-          // eslint-disable-next-line @next/next/no-img-element
           img: ({ src, alt }) => <img src={typeof src === "string" ? src : undefined} alt={alt ?? ""} loading="lazy" />,
           h1: ({ children: heading }) => <h2>{heading}</h2>,
           table: ({ children: rows }) => (

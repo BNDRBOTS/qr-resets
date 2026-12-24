@@ -62,7 +62,7 @@ function parseUrlState(): {
   const category = (cat === "all" || validSlugs.has(cat as CategorySlug)
     ? cat
     : "all") as CategorySlug | "all";
-  return { query: q, category, priorityOnly: false };
+  return { query: q, category, priorityOnly: sp.get("pri") === "1" };
 }
 
 /**
@@ -76,6 +76,7 @@ function serializeUrlState(
   const sp = new URLSearchParams();
   if (query.trim()) sp.set("q", query.trim());
   if (category !== "all") sp.set("cat", category);
+  if (priorityOnly) sp.set("pri", "1");
   const s = sp.toString();
   return s ? `?${s}` : "";
 }
@@ -101,7 +102,7 @@ export function Directory() {
     setQuery(s.query);
     setDebouncedQuery(s.query.trim());
     setCategory(s.category);
-    setPriorityOnly(false);
+    setPriorityOnly(s.priorityOnly);
     hydratedRef.current = true;
   }, []);
   const [selected, setSelected] = useState<Resource | null>(null);
@@ -205,7 +206,7 @@ export function Directory() {
       const s = parseUrlState();
       setQuery(s.query);
       setCategory(s.category);
-      setPriorityOnly(false);
+      setPriorityOnly(s.priorityOnly);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -243,7 +244,7 @@ export function Directory() {
     queryFn: fetchStats,
   });
 
-  const resources = data?.pages.flatMap((page) => page.resources) ?? [];
+  const resources = useMemo(() => data?.pages.flatMap((page) => page.resources) ?? [], [data]);
   const totalCount = data?.pages[0]?.total ?? 0;
 
   // Per-category counts for the pill bar.
@@ -341,11 +342,11 @@ export function Directory() {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
-  const clearSearch = () => {
+  const clearSearch = useCallback(() => {
     setQuery("");
     setCategory("all");
     setPriorityOnly(false);
-  };
+  }, []);
 
   // ---- Keyboard shortcuts --------------------------------------------------
   useEffect(() => {
@@ -420,7 +421,7 @@ export function Directory() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [query, category, priorityOnly, clearSearch, resources, handleOpen]);
+  }, [query, category, priorityOnly, clearSearch, resources, handleOpen, compare.items.length, recent.length]);
 
   const gridKey = `${debouncedQuery}::${category}::${priorityOnly}`;
 
@@ -569,7 +570,7 @@ export function Directory() {
                 <ActiveFilters
                   query={debouncedQuery}
                   category={category}
-                  priorityOnly={false}
+                  priorityOnly={priorityOnly}
                   onClearQuery={() => setQuery("")}
                   onClearCategory={() => setCategory("all")}
                   onClearPriority={() => setPriorityOnly(false)}

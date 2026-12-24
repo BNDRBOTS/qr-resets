@@ -29,7 +29,6 @@ export default async function BlogIndex() {
               <article className="bndr-card rounded-2xl">
                 <Link href={`/blog/${post.slug}`} className="block rounded-2xl p-5 sm:p-6">
                   {post.coverMediaId ? (
-                    // eslint-disable-next-line @next/next/no-img-element
                     <img src={`/blog/media/${post.coverMediaId}`} alt="" loading="lazy" className="mb-4 aspect-[2/1] w-full rounded-xl object-cover" />
                   ) : null}
                   <h2 className="text-xl font-bold leading-snug text-foreground sm:text-2xl">{post.title}</h2>

@@ -175,7 +175,7 @@ export function AdminLinkAudit({ onRan }: AdminLinkAuditProps) {
   const [filter, setFilter] = useState<UrlStatus | "all" | "flagged">("all");
   const [search, setSearch] = useState("");
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["url-verification"],
     queryFn: fetchUrlVerification,
   });
@@ -212,14 +212,14 @@ export function AdminLinkAudit({ onRan }: AdminLinkAuditProps) {
       toast.error("Re-check failed", { description: e.message }),
   });
 
-  const results = data?.results ?? [];
-  const byStatus = data?.byStatus ?? {
+  const results = useMemo(() => data?.results ?? [], [data]);
+  const byStatus = useMemo(() => data?.byStatus ?? {
     live: 0,
     dead: 0,
     uncertain: 0,
     "off-topic": 0,
     invalid: 0,
-  };
+  }, [data]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
