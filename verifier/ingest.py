@@ -756,6 +756,11 @@ def quote_open(lines: list[str], delimiter: str) -> bool:
     return inside
 
 
+CONTACT_START_RE = re.compile(r"(?i)\(?\d{3}|https?:|www\.|[\w.+-]+@")
+# Ends on a lower-case connecting word, or has a sentence followed by "Call", "Visit"...
+PROSE_LEAD_RE = re.compile(r"(?<![\w'-])(?:see|visit|at|or|and|to|via|call|text|email|online)$|[a-z]{3}\.\s+(?:Call|Text|Visit|Email|See)\b")
+
+
 def split_inline(body: str) -> tuple[str, str]:
     """'Name — details' / 'Name: details' / 'Name | phone' -> (name, rest)."""
     link = LINK_MD_RE.match(body.strip())
@@ -768,6 +773,9 @@ def split_inline(body: str) -> tuple[str, str]:
     parts = re.split(r"\s+[-–—]\s+|\s*(?:\||(?<!\d)[–—]|[–—](?!\d))\s*|:\s+|;\s+|,\s+(?=(?:\(?\d{3}|https?:|www\.|[\w.+-]+@))|\s+(?=https?://|www\.|\(\d{3}\))", body, maxsplit=1)
     title = strip_markup(parts[0])
     if EMAIL_RE.search(title) or URL_RE.fullmatch(title) or PHONE_RE.fullmatch(title):
+        return "", body
+    # A sentence that merely leads up to a link or number is not a name.
+    if len(parts) > 1 and CONTACT_START_RE.match(parts[1]) and PROSE_LEAD_RE.search(title):
         return "", body
     return title, parts[1] if len(parts) > 1 else ""
 

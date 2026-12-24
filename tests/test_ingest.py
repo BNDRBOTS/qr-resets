@@ -33,6 +33,15 @@ class Plausible(unittest.TestCase):
         self.check(r, "Alpha Aid", phone="(602) 555-0101", website="alpha.org")
         self.check(r, "Beta Aid", email="hi@beta.org")
 
+    def test_sentence_before_a_link_is_not_a_name(self):
+        for line in ("A family support office. Call 480-264-5111 or see https://a.org",
+                     "A family support office. Call (480) 264-5111 https://a.org",
+                     "Find help online at https://a.org", "Apply in person or visit www.a.org"):
+            r = run(f"## A Org\n{line}\n")
+            self.assertEqual([x["name"] for x in r["records"]], ["A Org"], line)
+        for name in ("Where To Turn", "Dr. Call Center", "Point of View", "U.S. Department of Justice"):
+            self.assertEqual(ingest.split_inline(f"{name} https://a.org")[0], name)
+
     def test_title_then_fields_without_name_label(self):
         r = run("Alpha Aid\nPhone: 602-555-0101\n\nBeta Aid\n602-555-0102\nbeta.org\n")
         self.assertEqual(set(by_name(r)), {"Alpha Aid", "Beta Aid"})

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { evidenceUpdate } from "../src/lib/listing-evidence.mjs";
+import { evidenceUpdate, isDecided, removedCandidates } from "../src/lib/listing-evidence.mjs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const evidence = JSON.parse(read("src/lib/listing-evidence.json"));
@@ -47,4 +47,35 @@ test("new tables exist in every schema and keep row level security", () => {
   for (const path of ["supabase/schema.sql", "prisma/postgres/migrations/20261223120000_blog/migration.sql"]) {
     assert.match(read(path), /ALTER TABLE "BlogPost" ENABLE ROW LEVEL SECURITY/, path);
   }
+});
+
+const ptsd = evidence.entries.find((item) => item.name === "National Center for PTSD");
+const packagedPtsd = dataset.find((item) => item.id === ptsd.id);
+const history = (logs = [], deadIds = []) => ({
+  auditLog: { count: async ({ where }) => logs.filter((log) =>
+    where.action.in.includes(log.action) && (!where.resourceId || log.resourceId === where.resourceId)).length },
+  verificationResult: { count: async ({ where }) => deadIds.filter((id) => id === where.resourceId).length },
+});
+
+test("a deployment leaves every listing somebody decided about alone", async () => {
+  assert.equal(await isDecided(history(), packagedPtsd), false);
+  assert.equal(evidenceUpdate(ptsd, { ...packagedPtsd, published: false }, packagedPtsd), null);
+  assert.equal(evidenceUpdate(ptsd, { ...packagedPtsd, adminOverride: true }, packagedPtsd), null);
+  assert.equal(evidenceUpdate(ptsd, { ...packagedPtsd, website: "https://a.example" }, packagedPtsd), null);
+  assert.equal(await isDecided(history(), { ...packagedPtsd, published: false }), true);
+  for (const action of ["update", "publish-toggle", "override-toggle", "delete-undo", "piipass-resource"]) {
+    assert.equal(await isDecided(history([{ action, resourceId: ptsd.id }]), packagedPtsd), true, action);
+    assert.equal(await isDecided(history([{ action, resourceId: "another" }]), packagedPtsd), false, action);
+  }
+  // A replace or restore strips listing IDs from history, so nothing can be ruled out.
+  for (const action of ["bulk-replace", "snapshot-restore"]) {
+    assert.equal(await isDecided(history([{ action, resourceId: null }]), packagedPtsd), true, action);
+  }
+  assert.equal(await isDecided(history([{ action: "listing-evidence", resourceId: ptsd.id }]), packagedPtsd), false);
+  assert.equal(await isDecided(history([], [ptsd.id]), packagedPtsd), true);
+});
+
+test("removed listings are remembered through snapshots", async () => {
+  const tx = { resourceSnapshot: { findMany: async () => [{ dataJson: [{ id: "a" }] }, { dataJson: [{ id: "b" }] }, { dataJson: null }] } };
+  assert.deepEqual([...await removedCandidates(tx)], ["a", "b"]);
 });

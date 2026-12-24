@@ -148,7 +148,7 @@ function Welcome() {
     <section
       aria-label="Welcome"
       data-testid="welcome-card"
-      className="bndr-rise fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-[5.25rem] z-30 max-h-[45dvh] overflow-y-auto rounded-2xl bg-popover p-4 text-popover-foreground shadow-[var(--shadow-surface-hover),var(--shadow-accent-soft)] sm:right-auto sm:max-w-sm print:hidden"
+      className="bndr-welcome bndr-rise fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-[5.25rem] z-30 max-h-[45dvh] overflow-y-auto rounded-2xl bg-popover p-4 text-popover-foreground shadow-[var(--shadow-surface-hover),var(--shadow-accent-soft)] sm:right-auto sm:max-w-sm print:hidden"
     >
       <h2 className="text-sm font-semibold">Welcome</h2>
       <p className="mt-1 text-xs leading-relaxed">

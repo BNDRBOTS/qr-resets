@@ -1,3 +1,4 @@
+import { filedByVocaSubstring } from "../scripts/report-misfiled-categories.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -125,4 +126,23 @@ test("the packaged listings pass through unchanged and categorize no worse than 
     else if (guess) disagree += 1;
   }
   assert.ok(agree >= 49 && disagree <= 12, `agree ${agree}, disagree ${disagree}`);
+});
+
+test("the misfiled-category report picks only substring matches", () => {
+  const row = { category: "victim-linked-programs", name: "Parent Advocacy Group" };
+  assert.equal(filedByVocaSubstring(row), true);
+  assert.equal(filedByVocaSubstring({ ...row, description: "VOCA funded advocacy" }), false);
+  assert.equal(filedByVocaSubstring({ ...row, description: "victim-linked advocacy" }), false);
+  assert.equal(filedByVocaSubstring({ ...row, category: "legal-aid-court-access" }), false);
+  assert.equal(filedByVocaSubstring({ ...row, name: "Family office" }), false);
+});
+
+test("possessive victim wording matches and an Attorney General is not a law firm", async () => {
+  const { inferCategorySlug } = await import("../src/lib/resource-ingestion-core.mjs");
+  for (const text of ["Victims' rights", "Victims’ rights clinic", "victim's compensation",
+    "Office of the Attorney General Crime Victims' Compensation"]) {
+    assert.equal(inferCategorySlug(text), "victim-rights-compensation", text);
+  }
+  assert.equal(inferCategorySlug("Office of the Attorney General"), null);
+  assert.equal(inferCategorySlug("Family law attorneys"), "attorneys-firms");
 });

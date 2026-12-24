@@ -25,14 +25,14 @@ const CATEGORY_SLUGS = [
 // Fallback for wording the weighted classifier cannot settle. First match wins.
 const CATEGORY_RULES = [
   ["child-abduction", /child abduction|missing child|custodial interference|kidnapp/i],
-  ["victim-rights-compensation", /victim rights|victim compensation|crime victim/i],
+  ["victim-rights-compensation", /victim(?:'s|s'|s)? (?:rights|compensation)|crime victim/i],
   ["domestic-violence-family-violence", /domestic violence|family violence|child abuse/i],
   ["family-advocacy-trauma-recovery", /trauma recovery|family advocacy|advocacy cent(?:er|re)/i],
   ["protective-parent-family-court", /protective parent|family court abuse/i],
   ["gaslighting-darvo-institutional-betrayal", /darvo|gaslighting|institutional betrayal|coercive control/i],
   ["parental-alienation-fathers-rights", /parental alienation|father'?s rights|equal parenting/i],
   ["legal-aid-court-access", /legal aid|court access|pro bono/i],
-  ["attorneys-firms", /law firm|attorney|lawyer/i],
+  ["attorneys-firms", /law firm|attorney(?!s?[- ]general\b)|lawyer/i],
   ["disability-medical-advocacy", /disability rights|patient advocacy|medical gaslighting/i],
   ["victim-linked-programs", /\bvoca\b|\bvawa\b|victim-linked|victim fund/i],
   ["lyme-co-infections", /lyme|babesia|co-infection/i],

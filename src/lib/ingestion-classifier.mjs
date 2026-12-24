@@ -21,9 +21,9 @@ export const CATEGORY_SIGNALS = {
     [/left[- ]behind parent/i, 8, "left-behind parent"],
   ],
   "victim-rights-compensation": [
-    [/victim'?s? rights/i, 9, "victim rights language"],
-    [/victim'?s? compensation/i, 9, "victim compensation language"],
-    [/crime victims? (fund|board|compensation|assistance)/i, 9, "crime-victim fund language"],
+    [/victim(?:'s|s'|s)? rights/i, 9, "victim rights language"],
+    [/victim(?:'s|s'|s)? compensation/i, 9, "victim compensation language"],
+    [/crime victim(?:'s|s'|s)? (fund|board|compensation|assistance)/i, 9, "crime-victim fund language"],
     [/\bvoca\b/i, 6, "VOCA program"],
     [/\bvawa\b/i, 7, "VAWA program"],
     [/victim assistance/i, 6, "victim assistance language"],
@@ -87,7 +87,7 @@ export const CATEGORY_SIGNALS = {
   ],
   "attorneys-firms": [
     [/law firm|law office/i, 8, "law firm/office language"],
-    [/\battorney/i, 8, "attorney language"],
+    [/\battorney(?!s?[- ]general\b)/i, 8, "attorney language"],
     [/\blawyer/i, 6, "lawyer language"],
     [/\bpllc\b|\bplc\b/i, 6, "professional-corporation suffix"],
     [/law group/i, 7, "law group language"],

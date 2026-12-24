@@ -10,7 +10,7 @@ import {
   tolerantResourceMapping,
   validateContactCandidates,
 } from "../src/lib/resource-ingestion-core.mjs";
-import { evidenceUpdate } from "../src/lib/listing-evidence.mjs";
+import { evidenceUpdate, isDecided, removedCandidates } from "../src/lib/listing-evidence.mjs";
 
 const EXPECTED_SOURCE_SHA256 = "5e9a8438ee652c9be5b44fb781a2ba94db9dafffddcc720c254bc291aab2d72b";
 const db = new PrismaClient();
@@ -62,7 +62,8 @@ async function applyListingEvidence(rows) {
   await db.$transaction(async (tx) => {
     for (const entry of entries) {
       const row = await tx.resource.findUnique({ where: { id: entry.id } });
-      const data = evidenceUpdate(entry, row, packaged.get(entry.id));
+      if (!row) continue;
+      const data = evidenceUpdate(entry, row, packaged.get(entry.id), { decided: await isDecided(tx, row) });
       if (!data) continue;
       await tx.resource.update({ where: { id: entry.id }, data });
       await tx.auditLog.create({
@@ -173,7 +174,11 @@ try {
 
     // Stable IDs let us update packaged source rows in place, preserving their
     // related audit/verification history rather than delete/recreate cycles.
+    // A listing somebody edited, hid or removed stays that way.
+    const seenBefore = await removedCandidates(tx);
     for (const row of payload.resources) {
+      const current = await tx.resource.findUnique({ where: { id: row.id } });
+      if (current ? await isDecided(tx, current) : seenBefore.has(row.id)) continue;
       const data = resourceData(row, datasetHash, now);
       await tx.resource.upsert({
         where: { id: row.id },
