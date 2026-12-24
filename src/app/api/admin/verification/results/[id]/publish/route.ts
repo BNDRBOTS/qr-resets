@@ -23,9 +23,8 @@ export async function POST(req: NextRequest, context: RouteContext) {
     const actor = session?.user?.email;
     if (!actor) return apiError("UNAUTHORIZED", "Authentication required.", 401);
 
-    const body = (await req.json().catch(() => null)) as { override?: unknown; category?: unknown } | null;
+    const body = (await req.json().catch(() => null)) as { category?: unknown } | null;
     const outcome = await publishResult(id, actor, {
-      override: body?.override === true,
       category: typeof body?.category === "string" && body.category ? body.category : undefined,
     });
     if (!outcome.ok) return apiError(outcome.code, outcome.message, outcome.status);

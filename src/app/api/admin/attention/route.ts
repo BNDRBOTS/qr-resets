@@ -7,7 +7,7 @@ import { RATE_LIMITS } from "@/lib/rate-limit";
 export const dynamic = "force-dynamic";
 
 const CARD = {
-  id: true, name: true, verified: true, published: true, adminOverride: true,
+  id: true, name: true, verified: true, published: true,
   website: true, phoneRaw: true, email: true,
 } as const;
 
@@ -15,10 +15,9 @@ export async function GET(req: NextRequest) {
   const blocked = await requireAdminRateLimited(req, RATE_LIMITS.adminRead);
   if (blocked) return blocked;
   try {
-    const [overridden, hidden, failed, runs] = await Promise.all([
-      db.resource.findMany({ where: { adminOverride: true }, select: CARD, orderBy: { name: "asc" } }),
+    const [hidden, failed, runs] = await Promise.all([
       db.resource.findMany({
-        where: { published: true, verified: false, adminOverride: false },
+        where: { published: true, verified: false },
         select: CARD,
         orderBy: { name: "asc" },
       }),
@@ -30,7 +29,8 @@ export async function GET(req: NextRequest) {
           OR: [{ publishState: "held" }, { publishState: "excluded", reviewState: "unreviewed" }],
         },
         select: {
-          id: true, name: true, category: true, publishState: true, candidateJson: true, errorsJson: true,
+          id: true, name: true, category: true, publishState: true, errorsJson: true, organizationStatus: true,
+          evidenceJson: true,
           issues: { where: { severity: "critical" }, select: { code: true, currentValue: true, suggestedValue: true } },
           run: { select: { status: true } },
         },
@@ -42,16 +42,12 @@ export async function GET(req: NextRequest) {
     const problems = runs
       .filter((run) => run.status !== "completed" || run.error)
       .map((run) => ({ id: run.id, status: run.status, error: run.error, createdAt: run.createdAt }));
-    const uploads = runs.flatMap((run) => {
-      const upload = (run.settings as { upload?: { filename?: string; unassigned?: unknown[]; warnings?: unknown[] } } | null)?.upload;
-      const batchErrors = (run.summary as { batchErrors?: string[] } | null)?.batchErrors ?? [];
-      const unassigned = upload?.unassigned ?? [];
-      const warnings = [...(upload?.warnings ?? []), ...batchErrors];
-      return unassigned.length || warnings.length
-        ? [{ runId: run.id, filename: upload?.filename ?? "", createdAt: run.createdAt, unassigned, warnings }]
-        : [];
-    });
-    return NextResponse.json({ ok: true, overridden, hidden, failed, problems, uploads });
+    // Only the confirmed website leaves the server; uploaded text never does.
+    const rows = failed.map(({ evidenceJson, ...row }) => ({
+      ...row,
+      website: (evidenceJson as { verified_fields?: { website?: string } } | null)?.verified_fields?.website ?? "",
+    }));
+    return NextResponse.json({ ok: true, hidden, failed: rows, problems });
   } catch (error) {
     console.error("[api/admin/attention GET]", error);
     return apiError("INTERNAL", "Failed to load the items that need attention.", 500);

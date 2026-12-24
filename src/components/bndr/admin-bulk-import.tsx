@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { importResources, type ResourceImportResult } from "@/lib/api";
 import { issueLabel } from "@/lib/issue-labels";
+import { uploadFile } from "@/lib/upload-client";
+import { AdminUploads } from "./admin-uploads";
 
 type ImportMode = "append" | "replace";
 type ImportFormat = "auto" | "txt" | "markdown" | "json" | "xml";
@@ -44,16 +46,19 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
   const [submitting, setSubmitting] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [report, setReport] = useState<ResourceImportResult | null>(null);
+  // Files are sent as they are; their text is never poured into the page.
+  const [file, setFile] = useState<File | null>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [sentCount, setSentCount] = useState(0);
   const count = useMemo(() => parseCount(json), [json]);
 
-  async function loadFile(file: File | undefined) {
-    if (!file) return;
-    if (file.size > 8 * 1024 * 1024) {
-      toast.error("File is larger than 8 MiB.");
-      return;
-    }
-    setFilename(file.name);
-    const extension = file.name.toLowerCase().split(".").pop();
+  async function loadFile(chosen: File | undefined) {
+    setFile(null);
+    setJson("");
+    setReport(null);
+    if (!chosen) return;
+    setFilename(chosen.name);
+    const extension = chosen.name.toLowerCase().split(".").pop();
     if (extension === "xml" || extension === "txt") {
       setFormat(extension);
     } else if (extension === "md" || extension === "markdown") {
@@ -63,10 +68,39 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
     } else {
       setFormat("auto");
     }
-    setJson(await file.text());
+    if (mode === "replace") {
+      if (chosen.size > 8 * 1024 * 1024) toast.error("A backup larger than 8 MiB cannot be restored here.");
+      else setJson(await chosen.text());
+      return;
+    }
+    setFile(chosen);
+  }
+
+  async function send(blob: Blob, name: string) {
+    setSubmitting(true);
+    setProgress(0);
+    try {
+      await uploadFile(blob, name, setProgress);
+      toast.success("Uploaded. It is now being read and checked; progress is shown below.");
+      setFile(null);
+      setJson("");
+      setFilename("");
+      if (inputRef.current) inputRef.current.value = "";
+      setSentCount((value) => value + 1);
+      onDone();
+    } catch (error) {
+      toast.error("Upload failed", { description: error instanceof Error ? error.message : "Unknown error" });
+    } finally {
+      setSubmitting(false);
+      setProgress(null);
+    }
   }
 
   async function submit() {
+    if (mode === "append") {
+      if (file) return send(file, file.name);
+      if (json.trim()) return send(new Blob([json]), "Pasted text.txt");
+    }
     if (!json.trim()) {
       toast.error("Paste or upload resource content first.");
       return;
@@ -106,6 +140,7 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
   }
 
   async function preview() {
+    if (file) return;
     if (!json.trim()) {
       toast.error("Paste or upload resource content first.");
       return;
@@ -144,9 +179,10 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
           <div>
             <h3 className="text-lg font-semibold text-foreground">Bulk resource import</h3>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Upload or paste TXT, Markdown, JSON, or XML. Every row passes the
-              same parser, canonicalizer, validators, dedupe gate, and viability
-              gate before one transaction starts.
+              Upload a file (TXT, Markdown, JSON, JSON Lines, CSV, XML, or a chat
+              training export) or paste text. It is read, merged with copies,
+              and checked against each organization&apos;s own website. Only
+              confirmed information is shown to the public.
             </p>
           </div>
           <Button asChild variant="outline" size="sm">
@@ -164,7 +200,13 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
             <select
               id="import-mode"
               value={mode}
-              onChange={(event) => setMode(event.target.value as ImportMode)}
+              onChange={(event) => {
+                setMode(event.target.value as ImportMode);
+                setFile(null);
+                setJson("");
+                setReport(null);
+                if (inputRef.current) inputRef.current.value = "";
+              }}
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
             >
               <option value="append">Append to current resources</option>
@@ -198,7 +240,16 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
           </div>
         </div>
 
-        <div className="mt-4 space-y-2">
+        {file ? (
+          <p className="mt-4 rounded-lg border border-border/60 p-3 text-sm text-foreground">
+            {file.name} · {(file.size / 1024).toLocaleString(undefined, { maximumFractionDigits: 0 })} KB ready to upload
+          </p>
+        ) : null}
+        {progress !== null ? (
+          <progress className="mt-3 h-2 w-full" value={progress} max={1} aria-label="Upload progress" />
+        ) : null}
+
+        <div className={file ? "hidden" : "mt-4 space-y-2"}>
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="resource-json">Resource input</Label>
             <span className="text-xs text-muted-foreground">
@@ -233,7 +284,7 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
             type="button"
             variant="outline"
             onClick={preview}
-            disabled={previewing || submitting || !json.trim()}
+            disabled={previewing || submitting || !json.trim() || Boolean(file)}
           >
             {previewing ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
             Dry run
@@ -241,7 +292,7 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
           <Button
             type="button"
             onClick={submit}
-            disabled={submitting || !json.trim() || (mode === "replace" && confirmation !== "REPLACE")}
+            disabled={submitting || (!json.trim() && !file) || (mode === "replace" && confirmation !== "REPLACE")}
           >
             {submitting ? (
               <Loader2 className="size-4 animate-spin" aria-hidden />
@@ -250,10 +301,10 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
             ) : (
               <FileJson className="size-4" aria-hidden />
             )}
-            {submitting ? "Validating and importing…" : mode === "replace" ? "Replace resources" : "Append resources"}
+            {submitting ? "Uploading…" : mode === "replace" ? "Replace resources" : "Upload and check"}
           </Button>
           <p className="text-xs text-muted-foreground">
-            Maximum 5,000 records / 8 MiB. Uploaded files are checked before anything becomes public.
+            Up to 32 MiB per file. Dry run previews pasted text.
           </p>
         </div>
 
@@ -264,11 +315,6 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
               {report.unassigned?.length ?? 0} lines not used · {report.duplicates?.length ?? 0} repeats merged
             </p>
             {report.warnings?.map((warning, index) => <p key={index}>{warning}</p>)}
-            {report.unassigned?.length ? (
-              <ul className="max-h-40 overflow-y-auto text-xs text-muted-foreground">
-                {report.unassigned.map((line, index) => <li key={index} className="break-all">Line {line.line}: {line.text}</li>)}
-              </ul>
-            ) : null}
             {report.records?.length ? (
               <ul className="max-h-96 space-y-2 overflow-y-auto">
                 {report.records.map((record, index) => (
@@ -289,6 +335,7 @@ export function AdminBulkImport({ onDone }: { onDone: () => void }) {
           </div>
         ) : null}
       </div>
+      <AdminUploads key={sentCount} />
     </div>
   );
 }

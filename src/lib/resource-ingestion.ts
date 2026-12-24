@@ -153,6 +153,7 @@ export function toStagedSource(record: IngestRecord, categorySlug: string | null
     source: record.sourceNote,
     ingestIssues: record.issues,
     rawText: record.raw,
+    alternates: record.alternates ?? {},
     uploadLine: record.line,
   };
 }

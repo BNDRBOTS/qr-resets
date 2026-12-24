@@ -305,6 +305,9 @@ class PageEvidence:
     discovery_method: str = "SOURCE"
     name_similarity: float = 0.0
     soft_404: bool = False
+    # What the page itself says, so callers can check claims against it.
+    text_full: str = ""
+    site_description: str = ""
 
 
 @dataclass
@@ -339,12 +342,16 @@ class ResourceHTMLParser(HTMLParser):
         self.text_parts: list[str] = []
         self.links: list[tuple[str, str]] = []
         self.meta: dict[str, str] = {}
+        self.headings: list[str] = []
+        self._heading: Optional[list[str]] = None
         self._in_title = False
         self._current_link: Optional[str] = None
         self._current_anchor: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, Optional[str]]]):
         d = {k.lower(): (v or "") for k, v in attrs}
+        if tag.lower() == "h1":
+            self._heading = []
         if tag.lower() == "title":
             self._in_title = True
         elif tag.lower() == "a":
@@ -357,6 +364,9 @@ class ResourceHTMLParser(HTMLParser):
                 self.meta[key] = val
 
     def handle_endtag(self, tag: str):
+        if tag.lower() == "h1" and self._heading is not None:
+            self.headings.append(normalize_space(" ".join(self._heading)))
+            self._heading = None
         if tag.lower() == "title":
             self._in_title = False
         elif tag.lower() == "a" and self._current_link is not None:
@@ -365,6 +375,8 @@ class ResourceHTMLParser(HTMLParser):
             self._current_anchor = []
 
     def handle_data(self, data: str):
+        if self._heading is not None:
+            self._heading.append(data)
         s = normalize_space(data)
         if not s:
             return
@@ -1672,9 +1684,10 @@ def verify_url(url: str, org_name: str, timeout: float, retries: int,
         discovered_emails.extend(e); discovered_phones.extend(ph)
         discovered_addresses.extend(discover_addresses(parser.text))
         discovered_names.extend(discover_contact_names(parser))
-        candidate_name = site_name or title
-        if candidate_name:
-            sim = name_similarity(org_name, candidate_name)
+        # A program page is titled "Program | Agency", so compare each part and
+        # the page heading, not only the site-wide name.
+        labels = [site_name, title, *re.split(r"\s+[|\u2013\u2014:\-]\s+", title), *parser.headings]
+        sim = max((name_similarity(org_name, label) for label in labels if label), default=0.0)
 
         # Follow a small number of same-domain contact/intake pages. Each is a single GET;
         # failure of one contact page never invalidates the main site or stops the others.
@@ -1737,6 +1750,8 @@ def verify_url(url: str, org_name: str, timeout: float, retries: int,
         discovered_contact_names=stable_unique(discovered_names),
         contact_pages_checked=stable_unique(contact_checked), discovery_method=discovery_method,
         name_similarity=round(sim, 3), soft_404=soft404,
+        text_full=normalize_space(combined_text)[:20000] if combined_text else "",
+        site_description=normalize_space(parser.meta.get("og:description", "") or parser.meta.get("description", ""))[:600],
     )
     if cache:
         cache.put(cache_key, asdict(ev))

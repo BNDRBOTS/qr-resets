@@ -16,11 +16,13 @@ const patchSchema = z.object({
   publishState: z.enum(["held", "excluded"]).optional(),
   reviewState: z.enum(["unreviewed", "reviewed"]).optional(),
   sourceJson: z.record(z.string(), z.unknown()).optional(),
+  category: z.string().trim().min(1).max(100).optional(),
 }).strict().refine(
   (value) =>
     value.publishState !== undefined ||
     value.reviewState !== undefined ||
-    value.sourceJson !== undefined,
+    value.sourceJson !== undefined ||
+    value.category !== undefined,
   { message: "Provide at least one field to update." },
 );
 
@@ -89,6 +91,7 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
               ? { reviewState: "reviewed", resolvedAt: new Date(), resolvedBy: actor }
               : { reviewState: "unreviewed", resolvedAt: null, resolvedBy: null }
             : {}),
+          ...(parsed.data.category ? { category: parsed.data.category } : {}),
           ...(parsed.data.sourceJson ? { sourceJson: parsed.data.sourceJson as object } : {}),
         },
       });

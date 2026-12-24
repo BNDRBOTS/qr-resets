@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { createResourceRecordInTransaction } from "@/lib/resource-service";
 import { ResourceIngestionError } from "@/lib/resource-ingestion";
 import { ORG_VERIFIED, VERIFIER_MIN_VERSION } from "@/lib/verification-core.mjs";
+import { OMITTABLE_ISSUES, type VerifiedFields } from "@/lib/verified-fields.mjs";
 
 export type PublishOutcome =
   | { ok: true; resourceId: string; name: string; verified: boolean; published: boolean }
@@ -35,7 +36,7 @@ function pick(source: Record<string, unknown> | null, keys: string[]): string {
 export async function publishResult(
   id: string,
   actor: string,
-  options: { automatic?: boolean; override?: boolean; category?: string } = {},
+  options: { automatic?: boolean; category?: string } = {},
 ): Promise<PublishOutcome> {
     const row = await db.verificationResult.findUnique({
       where: { id },
@@ -68,30 +69,19 @@ export async function publishResult(
         409,
       );
     }
-    if (row.publishState === "excluded" && !options.override) {
+    if (row.publishState === "excluded") {
       return fail("EXCLUDED_RECORD", "Excluded records cannot be published.", 409);
     }
     const gateOpen =
       row.publishState === "publish_eligible" ||
       (row.publishState === "held" && row.reviewState === "reviewed");
-    if (!gateOpen && !options.override) {
+    if (!gateOpen) {
       return fail(
         "PUBLISH_GATE",
         "Only publish-eligible candidates or explicitly reviewed holds can be published.",
         409,
       );
     }
-    const unresolvedCritical = row.issues.filter(
-      (issue) => issue.severity === "critical" && issue.reviewState === "unresolved",
-    );
-    if (unresolvedCritical.length && !options.override) {
-      return fail(
-        "UNRESOLVED_CRITICAL_ISSUES",
-        `Resolve ${unresolvedCritical.length} critical issue(s) (accept or dismiss) before publishing.`,
-        409,
-      );
-    }
-
     // sourceJson holds admin-reviewed edits; candidateJson holds the staged
     // source. Both tolerant shapes are supported: canonical candidate keys
     // (url/location/source) and app/import keys (website/address/sourceNote).
@@ -106,41 +96,39 @@ export async function publishResult(
       );
     }
 
-    // "Verified" is only what the checks themselves established. Dismissing a
-    // failed check lets an admin show the card, as an override, not as verified.
-    // An override shows the card to the public; it never marks it verified.
-    const passed =
-      !options.override &&
-      row.organizationStatus === ORG_VERIFIED && !row.issues.some((issue) => issue.severity === "critical");
-    if (options.automatic && !passed) return fail("PUBLISH_GATE", "Checks did not all pass.", 409);
+    // Nothing unconfirmed is ever shown: there is no way to publish around this.
+    const fields = (row.evidenceJson as { verified_fields?: VerifiedFields } | null)?.verified_fields;
+    const blocking = row.issues.some(
+      (issue) => issue.severity === "critical" && !OMITTABLE_ISSUES.has(issue.code) && issue.reviewState === "unresolved",
+    );
+    if (blocking) {
+      return fail("UNRESOLVED_CRITICAL_ISSUES", "Resolve the critical issues before publishing.", 409);
+    }
+    if (row.organizationStatus !== ORG_VERIFIED || !fields?.website) {
+      return fail("PUBLISH_GATE", "The checks did not confirm this record, so it cannot be shown.", 409);
+    }
 
     const input = {
       name,
-      description: pick(source, ["description", "Description_Context"]),
+      description: fields.description,
       category: category.trim(),
-      phoneRaw: pick(source, ["phone", "Phone"]) || null,
-      email: pick(source, ["email", "Email"]) || null,
-      website: pick(source, ["url", "website", "URL"]) || null,
-      address: pick(source, ["location", "address", "Location"]) || null,
+      phoneRaw: fields.phone || null,
+      email: fields.email || null,
+      website: fields.website,
+      address: fields.address || null,
       sourceNote:
         pick(source, ["source", "sourceNote", "Source_Document"]) || "verification-pipeline",
-      acronym: pick(source, ["acronym"]) || null,
-      subcategory: pick(source, ["subcategory"]) || null,
-      tags: pick(source, ["tags"]),
-      priority: Number.parseInt(pick(source, ["priority"]), 10) || 0,
-      verified: passed,
+      acronym: fields.acronym || null,
+      subcategory: null,
+      tags: "",
+      priority: 0,
+      verified: true,
       published: true,
     } as Parameters<typeof createResourceRecordInTransaction>[1];
 
     try {
       const created = await db.$transaction(async (tx) => {
-        let resource = await createResourceRecordInTransaction(tx, input, actor);
-        if (!passed) {
-          resource = await tx.resource.update({
-            where: { id: resource.id },
-            data: { published: true, adminOverride: true },
-          });
-        }
+        const resource = await createResourceRecordInTransaction(tx, input, actor);
         await tx.verificationResult.update({
           where: { id },
           data: {

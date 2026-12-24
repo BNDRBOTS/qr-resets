@@ -306,8 +306,10 @@ function requestPinned(
       headers,
       // Pin the exact address already validated by resolveAndCheck. Node still
       // uses url.hostname for Host and, for HTTPS, certificate/SNI validation.
-      lookup: (_hostname, _options, callback) => {
-        callback(null, address, family as 4 | 6);
+      lookup: (_hostname, options, callback) => {
+        // Node asks for a list when it races address families (the default since 20).
+        if (options.all) (callback as (error: null, addresses: { address: string; family: number }[]) => void)(null, [{ address, family }]);
+        else callback(null, address, family as 4 | 6);
       },
     };
 

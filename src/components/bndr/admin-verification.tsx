@@ -286,9 +286,9 @@ export function AdminVerification() {
             <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
               Imports and new resources are verified automatically: candidates are staged
               into a durable queue, the bundled verifier v4 checks them in the background
-              (resuming after restarts), and evidence-qualified records become publish
-              eligible. Everything uncertain, conflicting, or ambiguous stays held here
-              for your review. Nothing is ever auto-published.
+              (resuming after restarts), and records confirmed on their
+              own websites are published automatically with only the confirmed details. The rest stays here,
+              hidden from the public.
             </p>
           </div>
           <Button

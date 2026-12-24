@@ -35,6 +35,7 @@ export const RATE_LIMITS = {
   spamCheck: { windowMs: 15 * 60 * 1000, max: 2, namespace: "spam" },
   urlVerify: { windowMs: 15 * 60 * 1000, max: 1, namespace: "urlverify" },
   bulkImport: { windowMs: 15 * 60 * 1000, max: 30, namespace: "bulkimport" },
+  uploadChunk: { windowMs: 15 * 60 * 1000, max: 1000, namespace: "uploadchunk" },
   qrRequest: { windowMs: 15 * 60 * 1000, max: 5, namespace: "qrrequest" },
 } as const;
 

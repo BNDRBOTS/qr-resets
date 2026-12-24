@@ -246,17 +246,26 @@ try {
     reviewState: "reviewed",
   });
 
-  const published = await postJson(
+  // Nothing on any website backs this synthetic organization, so even a full
+  // admin review must not be able to make it public.
+  const refused = await request(
     `/api/admin/verification/results/${encodeURIComponent(result.id)}/publish`,
-    {},
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ override: true }) },
   );
-  if (!published?.resourceId || published.published !== true) {
-    fail(`publication failed: ${JSON.stringify(published)}`);
+  const refusal = await refused.json();
+  if (refused.status !== 409 || refusal?.error?.code !== "PUBLISH_GATE") {
+    fail(`unconfirmed record was not refused: HTTP ${refused.status} ${JSON.stringify(refusal)}`);
   }
 
+  // A hand-entered card is stored once and stays out of the public directory.
+  const created = await postJson("/api/admin/resources", { ...parsed.parsed, published: true });
   const resources = await json("/api/admin/resources?limit=10&offset=0");
-  if (resources.total !== 1 || resources.resources?.[0]?.id !== published.resourceId) {
-    fail(`published resource was not persisted exactly once: ${JSON.stringify(resources)}`);
+  if (resources.total !== 1 || resources.resources?.[0]?.id !== created.id) {
+    fail(`resource was not persisted exactly once: ${JSON.stringify(resources)}`);
+  }
+  const publicList = await json("/api/resources?limit=10");
+  if (JSON.stringify(publicList).includes("Controlled Verification Test Organization")) {
+    fail("an unverified card is visible to the public");
   }
 
   const snapshot = await postJson("/api/admin/snapshots", {
@@ -288,7 +297,8 @@ try {
       "verifier",
       "persisted-evidence-results",
       "review",
-      "publish",
+      "unconfirmed-publish-refused",
+      "unverified-card-not-public",
       "snapshot-recovery-dry-run",
     ],
     runId: staged.runId,

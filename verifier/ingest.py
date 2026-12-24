@@ -25,7 +25,7 @@ import sys
 import xml.etree.ElementTree as ET
 from typing import Any, Optional
 
-MAX_RECORDS = 5000
+MAX_RECORDS = 20000
 
 ALIASES: dict[str, tuple[str, ...]] = {
     "name": ("name", "organization", "organisation", "organizationname", "organisationname",
@@ -857,6 +857,155 @@ def repair_json(body: str) -> Any:
         return None
 
 
+# ------------------------------------------------- chat / model-training exports
+# {"messages": [...]} and {"prompt", "completion"} lines: the listing is the answer
+# text, usually "Label: value" bullets. Everything else in the line is wrapper.
+ANSWER_ROLES = {"assistant", "gpt", "model"}
+ASK_ROLES = {"user", "human"}
+CHAT_LABELS = {
+    "name": "name", "names": "name", "organization": "name", "program": "name",
+    "category": "category", "description": "description", "benefits": "benefits",
+    "eligibility": "eligibility", "intake": "intake", "howtoapply": "intake",
+    "sourceurls": "website", "sourceurl": "website", "website": "website", "url": "website",
+    "phone": "phone", "phones": "phone", "email": "email", "address": "address",
+    "location": "address", "acronym": "acronym", "tags": "tags",
+}
+CHAT_LINE_RE = re.compile(r"^\s*(?:[-*+•▪◦‣]\s*)?(?:\*\*)?([A-Za-z][A-Za-z ()/]{1,30}?)(?:\*\*)?\s*:\s*(.*)$")
+
+
+def chat_turns(obj: Any) -> Optional[tuple[str, str]]:
+    """(question, answer) when the object is a chat transcript, else None."""
+    if not isinstance(obj, dict):
+        return None
+    turns = obj.get("messages") or obj.get("conversations")
+    if isinstance(turns, list) and all(isinstance(t, dict) for t in turns):
+        def said(roles):
+            return "\n".join(str(t.get("content") or t.get("value") or "") for t in turns
+                             if str(t.get("role") or t.get("from") or "").lower() in roles)
+        answer = said(ANSWER_ROLES)
+        return (said(ASK_ROLES), answer) if answer.strip() else None
+    answer = next((obj[k] for k in ("completion", "output", "response") if isinstance(obj.get(k), str)), "")
+    asked = next((obj[k] for k in ("prompt", "instruction", "input") if isinstance(obj.get(k), str)), None)
+    return (asked, answer) if answer.strip() and asked is not None else None
+
+
+def tidy(value: str) -> str:
+    """Remove export debris from prose: links, "(site.com)" citations, arrows, numbering."""
+    s = value.replace("\\n", " ").replace("\\t", " ")
+    s = LINK_MD_RE.sub(lambda m: m.group(1), s)
+    s = re.sub(r"\s*(?:→|->|=>)?\s*https?://\S+", "", s)
+    s = re.sub(r"\s*\((?:www\.)?(?:[a-z0-9-]+\.)+[a-z]{2,}\)", "", s)
+    s = strip_markup(re.sub(r"\s+", " ", s))
+    s = re.sub(r"^\d{1,4}[.)]\s+", "", s).strip(" →|;,-")
+    # A ")" left without its "(" comes from a truncated source sentence.
+    if s.count(")") > s.count("("):
+        s = re.sub(r"^([^()]*)\)", r"\1", s)
+    return s
+
+
+def sentence(value: str) -> str:
+    return value if not value or value[-1] in ".!?" else value + "."
+
+
+def said_already(extra: str, text: str) -> bool:
+    words = set(re.findall(r"[a-z0-9$]{3,}", extra.lower()))
+    have = set(re.findall(r"[a-z0-9$]{3,}", text.lower()))
+    return not words or len(words & have) / len(words) >= 0.8
+
+
+def chat_record(question: str, answer: str) -> Optional[Draft]:
+    values: dict[str, list[str]] = {}
+    current = ""
+    for line in answer.split("\n"):
+        match = CHAT_LINE_RE.match(line)
+        field = CHAT_LABELS.get(key_of(match.group(1).replace("(s)", "s"))) if match else None
+        if field:
+            current = field
+            values.setdefault(field, []).append(match.group(2).strip())
+        elif current and line.strip():
+            values[current][-1] += " " + line.strip()
+    one = lambda field: " ".join(v for v in values.get(field, []) if v).strip()
+    name = tidy(one("name"))
+    if not name:
+        asked = re.search(r"(?i)details (?:for|of|about)\s+(.+?)\s*[.?]?\s*$", question)
+        name = tidy(asked.group(1)) if asked and values else ""
+    if not name or not values:
+        return None
+
+    d = Draft("chat_export", tidy(one("category")))
+    d.add("name", re.split(r"\s*;\s+", name)[0])
+    body = one("description")
+    body = body.split("Description:", 1)[1] if "Description:" in body[:len(name) + 40] else body
+    body, _, apply = body.partition("Intake:")
+    text = sentence(tidy(body))
+    for label, raw in (("Benefits", one("benefits")), ("Eligibility", one("eligibility")),
+                       ("How to apply", one("intake") or apply)):
+        extra = tidy(raw)
+        if extra and not said_already(extra, text):
+            text = f"{text} {label}: {sentence(extra)}".strip()
+    d.add("description", text)
+    contacts = find_contacts(answer.replace("\\n", "\n"))
+    listed = find_contacts(one("website"))["website"]
+    for url in listed + contacts["website"]:
+        if url_key(url) not in {url_key(u) for u in d.fields.get("website", [])}:
+            d.add("website", url)
+    for field in ("phone", "email"):
+        for value in find_contacts(one(field))[field] or contacts[field]:
+            d.add(field, value)
+    for field in ("address", "acronym", "tags"):
+        d.add(field, tidy(one(field)))
+    return d
+
+
+def take_chat_export(parser: Parser) -> bool:
+    """Read a file of one JSON object per line that holds chat transcripts.
+
+    Linear in the file size. Returns False, changing nothing, for anything else.
+    """
+    objects: list[tuple[int, Any]] = []
+    broken: list[int] = []
+    for number, line in enumerate(parser.lines, 1):
+        text = line.strip().rstrip(",")
+        if not text or text in "[]":
+            continue
+        try:
+            value = json.loads(text)
+        except (ValueError, RecursionError):
+            value = None
+        if isinstance(value, dict):
+            objects.append((number, value))
+        else:
+            broken.append(number)
+    if not objects:
+        try:
+            whole = json.loads("\n".join(parser.lines))
+        except (ValueError, RecursionError):
+            return False
+        items = whole if isinstance(whole, list) else [whole]
+        if not (items and all(chat_turns(x) for x in items)):
+            return False
+        objects = [(1, x) for x in items]
+        broken = []
+        parser.structural.update(range(1, len(parser.lines) + 1))
+    if sum(1 for _, x in objects if chat_turns(x)) * 2 <= len(objects) + len(broken):
+        return False
+    for number, value in objects:
+        turns = chat_turns(value)
+        draft = chat_record(*turns) if turns else None
+        if draft is None:
+            made = parser.emit_object(value, "jsonl", "", number - 1, number - 1) if not turns else 0
+            if not made:
+                parser.unassigned.append({"line": number, "text": parser.lines[number - 1]})
+            continue
+        draft.own(number, turns[1])
+        parser.records.append(draft)
+    for number, line in enumerate(parser.lines, 1):
+        if line.strip() in {"[", "]"}:
+            parser.structural.add(number)
+    parser.unassigned += [{"line": n, "text": parser.lines[n - 1]} for n in broken]
+    return True
+
+
 def decode(data: bytes) -> tuple[str, list[str]]:
     if data.startswith(b"PK\x03\x04"):
         raise ValueError("This is a Word/Excel/zip file. Save it as .txt, .md, .csv or .json and upload that.")
@@ -918,8 +1067,8 @@ def parse(data: bytes, filename: str = "") -> dict[str, Any]:
     parser = Parser(text)
     parser.warnings = warnings
     stripped = text.strip()
-    handled = False
-    if stripped[0] in "{[":
+    handled = take_chat_export(parser)
+    if not handled and stripped[0] in "{[":
         try:
             obj = json.loads(stripped)
             handled = parser.emit_object(obj, "json", "", 0, len(parser.lines) - 1) > 0
@@ -931,7 +1080,7 @@ def parse(data: bytes, filename: str = "") -> dict[str, Any]:
                         d.raw = {1: json.dumps(item, ensure_ascii=False)}
         except (ValueError, RecursionError):
             handled = False
-    elif stripped.startswith("<") and not stripped.lower().startswith(("<http", "<br", "<www")):
+    elif not handled and stripped.startswith("<") and not stripped.lower().startswith(("<http", "<br", "<www")):
         handled = parse_xml(parser, text)
     if not handled:
         parser.scan(0, len(parser.lines), "")
@@ -997,20 +1146,28 @@ def parse(data: bytes, filename: str = "") -> dict[str, Any]:
             for field in ("description", "category", "phone", "email", "website", "address", "tags", "acronym"):
                 if not target[field] and record[field]:
                     target[field] = record[field]
+            for field in ("phone", "email", "website", "description", "address"):
+                if record[field] and record[field] != target[field]:
+                    held = target.setdefault("alternates", {}).setdefault(field, [])
+                    if record[field] not in held:
+                        held.append(record[field])
             duplicates.append({"line": record["line"], "name": name, "mergedIntoLine": target["line"], "raw": record["raw"]})
             continue
         for k in keys:
             owners[k] = len(records)
         records.append(record)
 
-    if len(records) >= MAX_RECORDS:
-        parser.warnings.append(f"Only the first {MAX_RECORDS} records were read.")
+    # Chat exports are read in one linear pass and are bounded by the file size alone.
+    if len(parser.records) >= MAX_RECORDS and parser.records[0].format != "chat_export":
+        parser.warnings.append(f"Only the first {MAX_RECORDS} records were read; split the file for the rest.")
     # Last safety net: a line holding something that looks like a phone, email or
     # link which appears nowhere in the result is reported, whatever consumed it.
     kept = json.dumps([records, duplicates, parser.unassigned], ensure_ascii=False).lower().replace("\\/", "/")
     listed = {u["line"] for u in parser.unassigned}
+    present = {v.rstrip(".,;:") for v in LOOSE_CONTACT_RE.findall(kept)}
     for index, line in enumerate(parser.lines, 1):
-        if index not in listed and any(v.rstrip(".,;:").lower() not in kept for v in LOOSE_CONTACT_RE.findall(line)):
+        found = (v.rstrip(".,;:").lower() for v in LOOSE_CONTACT_RE.findall(line))
+        if index not in listed and any(v not in present and v not in kept for v in found):
             parser.unassigned.append({"line": index, "text": line})
 
     parser.unassigned.sort(key=lambda u: u["line"])

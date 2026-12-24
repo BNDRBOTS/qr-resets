@@ -23,6 +23,7 @@ export interface IngestRecord {
   line: number;
   format: string;
   issues: string[];
+  alternates?: Record<string, string[]>;
 }
 
 export interface IngestReport {
@@ -37,11 +38,20 @@ export interface IngestReport {
 export class DocumentRejectedError extends Error {}
 
 export function ingestDocument(content: string): Promise<IngestReport> {
+  return read([], content, TIMEOUT_MS);
+}
+
+/** Read an uploaded file straight from disk; used by the background upload job. */
+export function ingestFile(path: string): Promise<IngestReport> {
+  return read([path], null, 10 * TIMEOUT_MS);
+}
+
+function read(args: string[], content: string | null, timeoutMs: number): Promise<IngestReport> {
   return new Promise((resolve, reject) => {
-    const child = spawn("python3", [INGEST_SCRIPT], { stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawn("python3", [INGEST_SCRIPT, ...args], { stdio: ["pipe", "pipe", "pipe"] });
     const out: Buffer[] = [];
     let stderr = "";
-    const timer = setTimeout(() => child.kill("SIGKILL"), TIMEOUT_MS);
+    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
     child.stderr.on("data", (chunk) => { stderr = `${stderr}${String(chunk)}`.slice(-2000); });
     child.on("error", (error) => { clearTimeout(timer); reject(error); });
@@ -58,6 +68,6 @@ export function ingestDocument(content: string): Promise<IngestReport> {
       }
     });
     child.stdin.on("error", () => { /* reported through close */ });
-    child.stdin.end(content, "utf8");
+    child.stdin.end(content ?? "", "utf8");
   });
 }

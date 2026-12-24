@@ -12,6 +12,7 @@ import {
   processVerificationRun,
   scheduleRetryOrFail,
 } from "@/lib/verification-pipeline";
+import { processNextUpload } from "@/lib/upload-pipeline";
 
 const POLL_INTERVAL_MS = 15_000;
 const HEARTBEAT_INTERVAL_MS = 20_000;
@@ -43,6 +44,13 @@ function setState(state: WorkerState | null): void {
 async function claimNextRun(workerId: string) {
   const now = new Date();
   const staleBefore = new Date(Date.now() - STALE_CLAIM_MS);
+
+  // A worker that died during the last allowed attempt leaves nothing to
+  // reclaim, so close that run instead of showing it as running forever.
+  await db.verificationRun.updateMany({
+    where: { status: "running", attempts: { gte: MAX_RUN_ATTEMPTS }, heartbeatAt: { lt: staleBefore } },
+    data: { status: "failed", error: "The check stopped unexpectedly on its last attempt.", completedAt: now },
+  });
 
   const candidate = await db.verificationRun.findFirst({
     where: {
@@ -80,7 +88,23 @@ async function claimNextRun(workerId: string) {
   return db.verificationRun.findUnique({ where: { id: candidate.id } });
 }
 
+let parsing = false;
+
+/** Parsing runs beside verification, so a long check never delays a new file. */
+export async function parseWaitingUploads(): Promise<void> {
+  if (parsing) return;
+  parsing = true;
+  try {
+    while (await processNextUpload()) { /* drain the queue */ }
+  } catch (error) {
+    console.error("[upload-worker] failed", error);
+  } finally {
+    parsing = false;
+  }
+}
+
 async function tick(state: WorkerState): Promise<void> {
+  void parseWaitingUploads();
   if (state.busy || state.stopped) return;
   state.busy = true;
   try {

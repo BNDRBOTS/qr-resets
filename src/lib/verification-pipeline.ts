@@ -34,10 +34,29 @@ import {
   summarizeDecisions,
 } from "@/lib/verification-core.mjs";
 import { publishResult } from "@/lib/publish-result";
+import { OMITTABLE_ISSUES, verifiedFields } from "@/lib/verified-fields.mjs";
+import { mergeIntoExisting } from "@/lib/merge-verified";
 import { probeEgress, probeVerifier, runVerifierBatch } from "@/lib/verifier-v4";
 
 export const MAX_RUN_ATTEMPTS = 3;
 const VERIFY_BATCH_SIZE = 25;
+
+function sameOrganization(candidate: JsonRecord, rows: ExistingResourceRow[]): ExistingResourceRow[] {
+  return rows.filter((row) =>
+    classifyIdentityMatch(candidate, [row]).signals.some((signal: string) => signal !== "host"));
+}
+
+/** Page text is only needed to check claims; it is not kept in the database. */
+function withoutPageText(raw: JsonRecord): JsonRecord {
+  const urls = Array.isArray(raw.urls)
+    ? raw.urls.map((page) => {
+        const rest = { ...(page as JsonRecord) };
+        delete rest.text_full;
+        return rest;
+      })
+    : raw.urls;
+  return { ...raw, urls };
+}
 
 /** Only the fields the verifier reads; upload bookkeeping stays out of it. */
 function verifierInput(source: JsonRecord): JsonRecord {
@@ -45,6 +64,13 @@ function verifierInput(source: JsonRecord): JsonRecord {
   delete rest.rawText;
   delete rest.ingestIssues;
   delete rest.uploadLine;
+  // Every copy's contacts are checked; whichever the website confirms is kept.
+  const alternates = (rest.alternates ?? {}) as Record<string, string[]>;
+  delete rest.alternates;
+  for (const [field, key] of [["phone", "phone"], ["email", "email"], ["url", "website"]] as const) {
+    const all = [asTrimmed(rest[field]), ...(alternates[key] ?? [])].filter(Boolean);
+    if (all.length) rest[field] = [...new Set(all)].join(" | ");
+  }
   return rest;
 }
 
@@ -153,8 +179,10 @@ export async function stageVerificationRun(args: {
   candidates: StagedCandidate[];
   /** What the reader could not place, kept with the run for the dashboard. */
   upload?: JsonRecord | object;
+  /** Fixed id, so a repeated upload job cannot stage the same records twice. */
+  id?: string;
 }): Promise<{ id: string; status: string }> {
-  const { actor, origin, candidates, upload } = args;
+  const { actor, origin, candidates, upload, id } = args;
   if (!candidates.length) {
     throw new Error("stageVerificationRun requires at least one candidate");
   }
@@ -162,6 +190,7 @@ export async function stageVerificationRun(args: {
   const run = await db.$transaction(async (tx) => {
     const created = await tx.verificationRun.create({
       data: {
+        ...(id ? { id } : {}),
         origin,
         status: "queued",
         actor,
@@ -306,7 +335,11 @@ export async function applyVerifierRecords(
         : "";
       const mappedCategory = mapCategorySlug(candidate.category || stagedCategory);
 
-      const identity = classifyIdentityMatch(candidate, existing, stagedRow?.resourceId ?? undefined);
+      // Different programs often share one agency website; that alone is not a
+      // duplicate, and must not hide the card that really is the same one.
+      // Compare under the name the card would carry, not the site's spelling of it.
+      const named = { ...candidate, name: record.name };
+      const identity = classifyIdentityMatch(named, sameOrganization(named, existing), stagedRow?.resourceId ?? undefined);
       const strongMatch = identity.kind === "strong" ? (identity.match as ExistingResourceRow) : null;
 
       const groupId = record.duplicateGroupId;
@@ -327,10 +360,9 @@ export async function applyVerifierRecords(
             ? "ambiguous"
             : "none";
 
-      const mappingOk =
-        Boolean(candidate.name) &&
-        Boolean(candidate.phone || candidate.email || candidate.url || candidate.location) &&
-        Boolean(mappedCategory);
+      const verified = verifiedFields(raw, (stagedRow?.candidateJson ?? {}) as JsonRecord);
+      const mappingOk = Boolean(candidate.name) && Boolean(mappedCategory) &&
+        (reverification || Boolean(verified.website));
 
       // Safe effective status: restricted-egress runs can never conclude
       // "confirmed dead". Raw verifier status is preserved in evidenceJson
@@ -343,7 +375,9 @@ export async function applyVerifierRecords(
         record,
         exclusion,
         duplicateKind,
-        issues,
+        // A re-check must confirm everything the card already shows. A new card
+        // simply leaves out what the website does not confirm.
+        issues: reverification || !verified.website ? issues : issues.filter((issue) => !OMITTABLE_ISSUES.has(issue.code)),
         mappingOk,
         egressRestricted: context.egressRestricted,
         verifierRan: true,
@@ -375,7 +409,7 @@ export async function applyVerifierRecords(
         publishState,
         resourceId: stagedRow?.resourceId ?? strongMatch?.id ?? null,
         candidateJson: (stagedRow?.candidateJson ?? (candidate as unknown)) as object,
-        evidenceJson: raw as object,
+        evidenceJson: { ...withoutPageText(raw), verified_fields: verified } as object,
         flagsJson: record.flags as unknown as object,
         viabilityJson: (record.viability ?? undefined) as object | undefined,
         errorsJson: {
@@ -438,7 +472,7 @@ export async function applyVerifierRecords(
               duplicateConfidence: record.duplicateConfidence,
               duplicateKind: "batch",
               publishState: "excluded",
-              evidenceJson: raw as object,
+              evidenceJson: withoutPageText(raw) as object,
               flagsJson: record.flags as unknown as object,
               viabilityJson: (record.viability ?? undefined) as object | undefined,
               errorsJson: {
@@ -579,6 +613,8 @@ export async function processVerificationRun(runId: string, workerId: string): P
       decisions.push(...outcome.decisions);
       verifierVersion = manifestVersion;
       batchesCompleted += 1;
+      // A long run interrupted by deploys keeps its retry budget while it progresses.
+      await db.verificationRun.update({ where: { id: runId }, data: { attempts: 1 } });
     } catch (error) {
       batchErrors.push(error instanceof Error ? error.message : String(error));
       // The checkpoint may have marked rows of a failed batch as checked.
@@ -636,6 +672,12 @@ export async function processVerificationRun(runId: string, workerId: string): P
       error: null,
     },
   });
+  // A verified copy of an existing card improves that card instead of adding one.
+  const matches = await db.verificationResult.findMany({
+    where: { runId, publishState: "canonical_match" },
+    select: { id: true },
+  });
+  for (const row of matches) await mergeIntoExisting(row.id, run.actor);
   // Records that passed every check go live without further work.
   const passed = await db.verificationResult.findMany({
     where: { runId, publishState: "publish_eligible" },

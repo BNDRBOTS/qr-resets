@@ -1,14 +1,13 @@
 "use client";
 
-// Persistent warnings at the top of the dashboard: which cards are shown by
-// override, which are hidden, which uploaded records failed, and what was not used.
+// Persistent warnings at the top of the dashboard: which cards are hidden, which
+// uploaded records were not confirmed, and which checks are unfinished.
 
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AdminResourceForm } from "./admin-resource-form";
 import { CATEGORIES, type Resource } from "@/lib/types";
@@ -19,27 +18,20 @@ interface Card {
   name: string;
   verified: boolean;
   published: boolean;
-  adminOverride: boolean;
 }
 
 interface Attention {
-  overridden: Card[];
   hidden: Card[];
   failed: Array<{
     id: string;
     name: string;
     category: string | null;
-    candidateJson: Record<string, unknown> | null;
+    organizationStatus: string;
+    website: string;
     errorsJson: { admissionReason?: string } | null;
     issues: Array<{ code: string; currentValue: string | null; suggestedValue: string | null }>;
   }>;
   problems: Array<{ id: string; status: string; error: string | null }>;
-  uploads: Array<{
-    runId: string;
-    filename: string;
-    unassigned: Array<{ line: number; text: string }>;
-    warnings: string[];
-  }>;
 }
 
 async function call<T>(url: string, body?: unknown, method = "POST"): Promise<T> {
@@ -95,23 +87,14 @@ export function AdminAttention() {
   const data = query.data;
   if (!data) return null;
 
-  const unused = data.uploads.reduce((sum, upload) => sum + upload.unassigned.length + upload.warnings.length, 0);
-  const total = data.overridden.length + data.hidden.length + data.failed.length + data.problems.length + unused;
+  const total = data.hidden.length + data.failed.length + data.problems.length;
 
   const cardRow = (card: Card) => (
     <li key={card.id} className="flex items-center justify-between gap-3 text-sm">
       <button type="button" className="min-w-0 truncate text-left text-foreground underline-offset-4 hover:underline" onClick={() => open(card.id)}>
         {card.name}
       </button>
-      <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-        {card.adminOverride ? (card.verified ? "override on, now verified" : "shown, not verified") : "hidden"}
-        <Switch
-          checked={card.adminOverride}
-          disabled={action.isPending}
-          aria-label={`Show ${card.name} even though it is not verified`}
-          onCheckedChange={(override) => action.mutate(() => call(`/api/admin/resources/${card.id}/override`, { override }))}
-        />
-      </span>
+      <span className="shrink-0 text-xs text-muted-foreground">hidden</span>
     </li>
   );
 
@@ -120,21 +103,18 @@ export function AdminAttention() {
       <p className="flex items-center gap-2 text-sm font-medium text-foreground">
         {total ? <AlertTriangle className="size-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden /> : <CheckCircle2 className="size-5 shrink-0" aria-hidden />}
         {total
-          ? `${data.overridden.length} shown by override · ${data.hidden.length} hidden as unverified · ${data.failed.length} uploads failed checks · ${unused} upload notes`
+          ? `${data.hidden.length} hidden as unverified · ${data.failed.length} uploaded records not confirmed · ${data.problems.length} checks unfinished`
           : "Every public card has passed verification and nothing is waiting for you."}
       </p>
-
-      <Group title="Public although not verified (override)" count={data.overridden.length}>
-        {data.overridden.map(cardRow)}
-      </Group>
 
       <Group title="Cards hidden from the public until verified" count={data.hidden.length}>
         {data.hidden.map(cardRow)}
       </Group>
 
-      <Group title="Uploaded records that failed checks" count={data.failed.length}>
+      <Group title="Uploaded records that could not be confirmed" count={data.failed.length}>
         {data.failed.map((record) => {
-          const source = record.candidateJson ?? {};
+          // Only a record the website check passed can be shown, once it has a category.
+          const confirmed = record.organizationStatus === "VERIFIED" && Boolean(record.website);
           const known = CATEGORIES.some((c) => c.slug === record.category);
           const chosen = categories[record.id] ?? (known ? record.category! : "");
           return (
@@ -147,35 +127,35 @@ export function AdminAttention() {
                     {issue.currentValue ? `: ${issue.currentValue}` : ""}
                     {issue.suggestedValue ? ` (other text seen on the page, unconfirmed: ${issue.suggestedValue})` : ""}
                   </li>
-                )) : <li>{(record.errorsJson?.admissionReason ?? "Not verified").replace(/_/g, " ")}</li>}
+                )) : <li>{confirmed && !known
+                  ? "Website confirmed, but no directory category fits. Choose one to publish."
+                  : (record.errorsJson?.admissionReason ?? "Not verified").replace(/_/g, " ")}</li>}
               </ul>
-              {typeof source.rawText === "string" && source.rawText ? (
-                <details className="text-xs">
-                  <summary className="cursor-pointer text-muted-foreground">Original text</summary>
-                  <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-muted/40 p-2">{source.rawText}</pre>
-                </details>
-              ) : null}
               <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label={`Category for ${record.name}`}
-                  value={chosen}
-                  onChange={(event) => setCategories((prev) => ({ ...prev, [record.id]: event.target.value }))}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
-                >
-                  <option value="">Choose category…</option>
-                  {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.shortName}</option>)}
-                </select>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={action.isPending || !chosen}
-                  onClick={() => {
-                    if (!window.confirm(`Show "${record.name}" to the public although it has not passed verification?`)) return;
-                    action.mutate(() => call(`/api/admin/verification/results/${record.id}/publish`, { override: true, category: chosen }));
-                  }}
-                >
-                  Show anyway
-                </Button>
+                {confirmed ? (
+                  <>
+                    <select
+                      aria-label={`Category for ${record.name}`}
+                      value={chosen}
+                      onChange={(event) => setCategories((prev) => ({ ...prev, [record.id]: event.target.value }))}
+                      className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                    >
+                      <option value="">Choose category…</option>
+                      {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.shortName}</option>)}
+                    </select>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={action.isPending || !chosen}
+                      onClick={() => action.mutate(async () => {
+                        await call(`/api/admin/verification/results/${record.id}`, { category: chosen, reviewState: "reviewed" }, "PATCH");
+                        await call(`/api/admin/verification/results/${record.id}/publish`, { category: chosen });
+                      })}
+                    >
+                      Publish confirmed details
+                    </Button>
+                  </>
+                ) : null}
                 <Button
                   size="sm"
                   variant="ghost"
@@ -193,20 +173,8 @@ export function AdminAttention() {
       <Group title="Verification runs that are unfinished or failed" count={data.problems.length}>
         {data.problems.map((run) => (
           <li key={run.id} className="text-sm text-foreground">
-            {run.id.slice(0, 8)}: {run.status}
+            {run.id.slice(0, 8)}: {run.status === "queued" ? "waiting to be checked" : run.status}
             {run.error ? <span className="block break-all text-xs text-muted-foreground">{run.error}</span> : null}
-          </li>
-        ))}
-      </Group>
-
-      <Group title="Lines and warnings from uploads" count={unused}>
-        {data.uploads.map((upload) => (
-          <li key={upload.runId} className="text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">{upload.filename || "Pasted text"}</p>
-            {upload.warnings.map((warning, index) => <p key={index}>{warning}</p>)}
-            {upload.unassigned.map((line, index) => (
-              <p key={`${line.line}-${index}`} className="break-all">Line {line.line} not used: {line.text}</p>
-            ))}
           </li>
         ))}
       </Group>
